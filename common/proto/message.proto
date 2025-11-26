@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package chat.message;
+
+// 消息类型
+enum MessageType {
+    PRIVATE_MESSAGE = 0;
+    GROUP_MESSAGE = 1;
+}
+
+// 发送消息请求
+message SendMessageRequest {
+    string from_user = 1;
+    string to_user = 2;
+    string group_id = 3;
+    string content = 4;
+    MessageType type = 5;
+    int64 timestamp = 6;
+}
+
+// 发送消息响应
+message SendMessageResponse {
+    bool success = 1;
+    string message = 2;
+    string message_id = 3;
+}
+
+// 获取历史消息请求
+message GetHistoryRequest {
+    string from_user = 1;
+    string to_user = 2;
+    string group_id = 3;
+    int32 limit = 4;
+    int64 before_timestamp = 5;
+}
+
+// 历史消息
+message HistoryMessage {
+    string message_id = 1;
+    string from_user = 2;
+    string to_user = 3;
+    string group_id = 4;
+    string content = 5;
+    int64 timestamp = 6;
+    MessageType type = 7;
+}
+
+// 获取历史消息响应
+message GetHistoryResponse {
+    bool success = 1;
+    repeated HistoryMessage messages = 2;
+}
+
+// 推送消息请求
+message PushMessageRequest {
+    string to_user = 1;
+    string group_id = 2;
+}
+
+// 消息服务
+service MessageService {
+    rpc SendMessage(SendMessageRequest) returns (SendMessageResponse);
+    rpc GetMessageHistory(GetHistoryRequest) returns (GetHistoryResponse);
+    rpc PushMessage(PushMessageRequest) returns (stream HistoryMessage);
+}
+

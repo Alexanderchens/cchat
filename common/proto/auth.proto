@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package chat.auth;
+
+// 注册请求
+message RegisterRequest {
+    string username = 1;
+    string password = 2;
+}
+
+// 注册响应
+message RegisterResponse {
+    bool success = 1;
+    string message = 2;
+    string user_id = 3;
+}
+
+// 登录请求
+message LoginRequest {
+    string username = 1;
+    string password = 2;
+    string client_id = 3;
+}
+
+// 登录响应
+message LoginResponse {
+    bool success = 1;
+    string message = 2;
+    string token = 3;
+    string user_id = 4;
+    string username = 5;
+}
+
+// 登出请求
+message LogoutRequest {
+    string username = 1;
+    string token = 2;
+}
+
+// 登出响应
+message LogoutResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+// Token验证请求
+message ValidateTokenRequest {
+    string token = 1;
+}
+
+// Token验证响应
+message ValidateTokenResponse {
+    bool valid = 1;
+    string username = 2;
+    string user_id = 3;
+}
+
+// 认证服务
+service AuthService {
+    rpc Register(RegisterRequest) returns (RegisterResponse);
+    rpc Login(LoginRequest) returns (LoginResponse);
+    rpc Logout(LogoutRequest) returns (LogoutResponse);
+    rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse);
+}
+

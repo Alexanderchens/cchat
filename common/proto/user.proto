@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package chat.user;
+
+// 获取用户信息请求
+message GetUserInfoRequest {
+    string username = 1;
+    string user_id = 2;
+}
+
+// 用户信息
+message UserInfo {
+    string user_id = 1;
+    string username = 2;
+    bool is_online = 3;
+    int64 created_at = 4;
+    int64 last_login = 5;
+}
+
+// 获取用户信息响应
+message GetUserInfoResponse {
+    bool success = 1;
+    UserInfo user = 2;
+}
+
+// 更新用户信息请求
+message UpdateUserInfoRequest {
+    string username = 1;
+    map<string, string> fields = 2;
+}
+
+// 更新用户信息响应
+message UpdateUserInfoResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+// 获取在线用户列表请求
+message GetOnlineUsersRequest {
+    int32 limit = 1;
+    int32 offset = 2;
+}
+
+// 获取在线用户列表响应
+message GetOnlineUsersResponse {
+    bool success = 1;
+    repeated string usernames = 2;
+    int32 total = 3;
+}
+
+// 更新用户状态请求
+message UpdateUserStatusRequest {
+    string username = 1;
+    bool is_online = 2;
+}
+
+// 更新用户状态响应
+message UpdateUserStatusResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+// 用户服务
+service UserService {
+    rpc GetUserInfo(GetUserInfoRequest) returns (GetUserInfoResponse);
+    rpc UpdateUserInfo(UpdateUserInfoRequest) returns (UpdateUserInfoResponse);
+    rpc GetOnlineUsers(GetOnlineUsersRequest) returns (GetOnlineUsersResponse);
+    rpc UpdateUserStatus(UpdateUserStatusRequest) returns (UpdateUserStatusResponse);
+}
+

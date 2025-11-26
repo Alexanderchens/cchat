@@ -1,0 +1,122 @@
+syntax = "proto3";
+
+package chat.group;
+
+// 创建群组请求
+message CreateGroupRequest {
+    string group_name = 1;
+    string creator = 2;
+    string description = 3;
+}
+
+// 创建群组响应
+message CreateGroupResponse {
+    bool success = 1;
+    string message = 2;
+    string group_id = 3;
+}
+
+// 删除群组请求
+message DeleteGroupRequest {
+    string group_id = 1;
+    string requester = 2;
+}
+
+// 删除群组响应
+message DeleteGroupResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+// 加入群组请求
+message JoinGroupRequest {
+    string group_id = 1;
+    string username = 2;
+}
+
+// 加入群组响应
+message JoinGroupResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+// 退出群组请求
+message LeaveGroupRequest {
+    string group_id = 1;
+    string username = 2;
+}
+
+// 退出群组响应
+message LeaveGroupResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+// 获取群组信息请求
+message GetGroupInfoRequest {
+    string group_id = 1;
+}
+
+// 群组信息
+message GroupInfo {
+    string group_id = 1;
+    string group_name = 2;
+    string creator = 3;
+    string description = 4;
+    int64 created_at = 5;
+    int32 member_count = 6;
+}
+
+// 获取群组信息响应
+message GetGroupInfoResponse {
+    bool success = 1;
+    GroupInfo group = 2;
+}
+
+// 获取群组成员请求
+message GetGroupMembersRequest {
+    string group_id = 1;
+}
+
+// 群组成员
+message GroupMember {
+    string username = 1;
+    string role = 2;
+    int64 joined_at = 3;
+}
+
+// 获取群组成员响应
+message GetGroupMembersResponse {
+    bool success = 1;
+    repeated GroupMember members = 2;
+}
+
+// 获取用户群组请求
+message GetUserGroupsRequest {
+    string username = 1;
+}
+
+// 用户群组信息
+message UserGroupInfo {
+    string group_id = 1;
+    string group_name = 2;
+    int64 joined_at = 3;
+}
+
+// 获取用户群组响应
+message GetUserGroupsResponse {
+    bool success = 1;
+    repeated UserGroupInfo groups = 2;
+}
+
+// 群组服务
+service GroupService {
+    rpc CreateGroup(CreateGroupRequest) returns (CreateGroupResponse);
+    rpc DeleteGroup(DeleteGroupRequest) returns (DeleteGroupResponse);
+    rpc JoinGroup(JoinGroupRequest) returns (JoinGroupResponse);
+    rpc LeaveGroup(LeaveGroupRequest) returns (LeaveGroupResponse);
+    rpc GetGroupInfo(GetGroupInfoRequest) returns (GetGroupInfoResponse);
+    rpc GetGroupMembers(GetGroupMembersRequest) returns (GetGroupMembersResponse);
+    rpc GetUserGroups(GetUserGroupsRequest) returns (GetUserGroupsResponse);
+}
+
