@@ -1,9 +1,9 @@
 #include "AuthService.h"
+#include "../../common/include/DatabaseManager.h"
+#include "../../common/include/RedisClient.h"
+#include "../include/SessionManager.h"
+#include "../include/ConsulClient.h"
 #include "AuthServiceImpl.h"
-#include "DatabaseManager.h"
-#include "RedisClient.h"
-#include "SessionManager.h"
-#include "ConsulClient.h"
 #include "Logger.h"
 #include <grpcpp/grpcpp.h>
 #include <stdexcept>
@@ -12,18 +12,19 @@
 namespace chat {
 namespace auth {
 
-AuthService::AuthService(int grpc_port, const std::string& db_host, int db_port,
+AuthServer::AuthServer(int grpc_port, const std::string& db_host, int db_port,
                          const std::string& db_name, const std::string& db_user,
                          const std::string& db_password, const std::string& redis_host,
                          int redis_port)
     : grpc_port_(grpc_port)
-    , running_(false) {
+    , running_(false)
+    , service_impl_(nullptr) {
     
     // 初始化数据库管理器
-    db_mgr_ = std::make_unique<DatabaseManager>(db_host, db_port, db_name, db_user, db_password);
+    db_mgr_ = std::make_unique<chat::common::DatabaseManager>(db_host, db_port, db_name, db_user, db_password);
     
     // 初始化Redis客户端
-    redis_client_ = std::make_unique<RedisClient>(redis_host, redis_port);
+    redis_client_ = std::make_unique<chat::common::RedisClient>(redis_host, redis_port);
     
     // 初始化Session管理器
     session_mgr_ = std::make_unique<SessionManager>(redis_client_.get());
@@ -32,11 +33,11 @@ AuthService::AuthService(int grpc_port, const std::string& db_host, int db_port,
     consul_client_ = std::make_unique<ConsulClient>("localhost", 8500);
 }
 
-AuthService::~AuthService() {
+AuthServer::~AuthServer() {
     stop();
 }
 
-bool AuthService::start() {
+bool AuthServer::start() {
     try {
         // 初始化数据库
         if (!db_mgr_->initialize()) {
@@ -50,14 +51,14 @@ bool AuthService::start() {
             return false;
         }
         
-        // 创建gRPC服务实现
-        AuthServiceImpl service_impl(db_mgr_.get(), session_mgr_.get());
+        // 创建gRPC服务实现（作为成员变量，确保在整个服务生命周期内存活）
+        service_impl_ = std::make_unique<AuthServiceImpl>(db_mgr_.get(), session_mgr_.get());
         
         // 构建gRPC服务器
         grpc::ServerBuilder builder;
         std::string server_address = "0.0.0.0:" + std::to_string(grpc_port_);
         builder.AddListeningPort(server_address, grpc::InsecureServerCredentials());
-        builder.RegisterService(&service_impl);
+        builder.RegisterService(service_impl_.get());
         
         grpc_server_ = builder.BuildAndStart();
         if (!grpc_server_) {
@@ -72,12 +73,12 @@ bool AuthService::start() {
         LOG_INFO("Auth Service started successfully on " + server_address);
         return true;
     } catch (const std::exception& e) {
-        LOG_ERROR("Exception in AuthService::start(): " + std::string(e.what()));
+        LOG_ERROR("Exception in AuthServer::start(): " + std::string(e.what()));
         return false;
     }
 }
 
-void AuthService::stop() {
+void AuthServer::stop() {
     if (!running_) {
         return;
     }
@@ -89,6 +90,9 @@ void AuthService::stop() {
         grpc_server_.reset();
     }
     
+    // 先关闭gRPC服务器，再销毁服务实现
+    service_impl_.reset();
+    
     if (redis_client_) {
         redis_client_->disconnect();
     }
@@ -96,7 +100,7 @@ void AuthService::stop() {
     LOG_INFO("Auth Service stopped");
 }
 
-void AuthService::run() {
+void AuthServer::run() {
     LOG_INFO("Auth Service is running, waiting for requests...");
     
     if (grpc_server_) {
@@ -104,10 +108,24 @@ void AuthService::run() {
     }
 }
 
-void AuthService::registerToConsul() {
-    // TODO: 实现Consul注册
-    LOG_INFO("Registering to Consul...");
-    // consul_client_->registerService("auth-service", "auth-1", "localhost", grpc_port_);
+void AuthServer::registerToConsul() {
+    if (!consul_client_) {
+        LOG_WARN("ConsulClient not initialized, skipping registration");
+        return;
+    }
+    
+    std::string host = "localhost";
+    int port = grpc_port_;
+    std::string service_id = "auth-service-1";
+    std::string service_name = "auth-service";
+    
+    std::vector<std::string> tags = {"auth", "grpc"};
+    
+    if (consul_client_->registerService(service_name, service_id, host, port, tags)) {
+        LOG_INFO("Successfully registered Auth Service to Consul");
+    } else {
+        LOG_WARN("Failed to register Auth Service to Consul (Consul may not be running, this is OK)");
+    }
 }
 
 } // namespace auth

@@ -14,6 +14,9 @@ CommandParser::~CommandParser() {
 }
 
 void CommandParser::initializeCommandMap() {
+    command_map_["/login"] = CommandType::LOGIN;
+    command_map_["/register"] = CommandType::REGISTER;
+    command_map_["/logout"] = CommandType::LOGOUT;
     command_map_["/msg"] = CommandType::SEND_MESSAGE;
     command_map_["/m"] = CommandType::SEND_MESSAGE;
     command_map_["/group"] = CommandType::GROUP_MESSAGE;
@@ -24,6 +27,8 @@ void CommandParser::initializeCommandMap() {
     command_map_["/groups"] = CommandType::LIST_GROUPS;
     command_map_["/users"] = CommandType::LIST_USERS;
     command_map_["/u"] = CommandType::LIST_USERS;
+    command_map_["/history"] = CommandType::HISTORY;
+    command_map_["/h"] = CommandType::HISTORY;
     command_map_["/quit"] = CommandType::QUIT;
     command_map_["/exit"] = CommandType::QUIT;
     command_map_["/q"] = CommandType::QUIT;
@@ -80,6 +85,12 @@ std::vector<std::string> CommandParser::splitArgs(const std::string& input) {
 
 std::string CommandParser::getCommandHelp(CommandType type) {
     switch (type) {
+        case CommandType::LOGIN:
+            return "/login <username> <password> - Login to the server";
+        case CommandType::REGISTER:
+            return "/register <username> <password> - Register a new user";
+        case CommandType::LOGOUT:
+            return "/logout - Logout from the server";
         case CommandType::SEND_MESSAGE:
             return "/msg <username> <message> - Send a private message";
         case CommandType::GROUP_MESSAGE:
@@ -94,6 +105,8 @@ std::string CommandParser::getCommandHelp(CommandType type) {
             return "/groups - List all groups";
         case CommandType::LIST_USERS:
             return "/users - List online users";
+        case CommandType::HISTORY:
+            return "/history <user|group_id|#group_name> [limit] - View message history";
         case CommandType::QUIT:
             return "/quit or /exit - Exit the client";
         case CommandType::HELP:
@@ -109,6 +122,9 @@ std::string CommandParser::getCommandHelp(CommandType type) {
 
 void CommandParser::printAllHelp() {
     std::cout << "\n=== Available Commands ===" << std::endl;
+    std::cout << getCommandHelp(CommandType::LOGIN) << std::endl;
+    std::cout << getCommandHelp(CommandType::REGISTER) << std::endl;
+    std::cout << getCommandHelp(CommandType::LOGOUT) << std::endl;
     std::cout << getCommandHelp(CommandType::SEND_MESSAGE) << std::endl;
     std::cout << getCommandHelp(CommandType::GROUP_MESSAGE) << std::endl;
     std::cout << getCommandHelp(CommandType::CREATE_GROUP) << std::endl;
@@ -116,6 +132,7 @@ void CommandParser::printAllHelp() {
     std::cout << getCommandHelp(CommandType::LEAVE_GROUP) << std::endl;
     std::cout << getCommandHelp(CommandType::LIST_GROUPS) << std::endl;
     std::cout << getCommandHelp(CommandType::LIST_USERS) << std::endl;
+    std::cout << getCommandHelp(CommandType::HISTORY) << std::endl;
     std::cout << getCommandHelp(CommandType::QUIT) << std::endl;
     std::cout << getCommandHelp(CommandType::HELP) << std::endl;
     std::cout << getCommandHelp(CommandType::CLEAR) << std::endl;

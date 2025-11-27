@@ -1,6 +1,6 @@
 #include "UserServiceImpl.h"
-#include "DatabaseManager.h"
-#include "RedisClient.h"
+#include "../include/DatabaseManager.h"
+#include "../include/RedisClient.h"
 #include "Logger.h"
 #include <sstream>
 #include <ctime>
@@ -15,6 +15,11 @@ UserServiceImpl::UserServiceImpl(const std::string& db_host, int db_port,
                                 int redis_port) {
     db_manager_ = std::make_unique<DatabaseManager>(db_host, db_port, db_name, db_user, db_password);
     redis_client_ = std::make_unique<RedisClient>(redis_host, redis_port);
+    
+    // 初始化数据库和Redis连接
+    if (!initialize()) {
+        throw std::runtime_error("Failed to initialize UserServiceImpl");
+    }
 }
 
 UserServiceImpl::~UserServiceImpl() {
@@ -42,7 +47,7 @@ grpc::Status UserServiceImpl::GetUserInfo(grpc::ServerContext* context,
                                           const chat::user::GetUserInfoRequest* request,
                                           chat::user::GetUserInfoResponse* response) {
     try {
-        std::shared_ptr<UserInfo> user_info;
+        std::shared_ptr<UserInfoData> user_info;
         
         if (!request->username().empty()) {
             user_info = db_manager_->getUserInfo(request->username());

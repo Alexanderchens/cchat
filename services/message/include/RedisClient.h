@@ -18,6 +18,7 @@ public:
     
     bool lpush(const std::string& key, const std::string& value);
     std::string rpop(const std::string& key);
+    bool publish(const std::string& channel, const std::string& message);
     bool exists(const std::string& key);
     
 private:

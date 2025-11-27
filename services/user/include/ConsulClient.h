@@ -2,6 +2,7 @@
 #define CHAT_USER_CONSUL_CLIENT_H
 
 #include <string>
+#include <vector>
 
 namespace chat {
 namespace user {
@@ -27,6 +28,8 @@ private:
     std::string base_url_;
     
     std::string buildUrl(const std::string& path);
+    bool httpRequest(const std::string& method, const std::string& url, 
+                    const std::string& body, std::string& response_body);
 };
 
 } // namespace user

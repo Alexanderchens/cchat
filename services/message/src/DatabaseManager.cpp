@@ -1,6 +1,6 @@
-#include "DatabaseManager.h"
+#include "../include/DatabaseManager.h"
 #include "Logger.h"
-#include "Message.h"
+#include "Message.h"  // Will be found via CMake include path
 #include <mysql/mysql.h>
 #include <queue>
 #include <mutex>
@@ -162,13 +162,13 @@ std::vector<chat::common::Message> DatabaseManager::loadMessageHistory(
     
     MYSQL_ROW row;
     while ((row = mysql_fetch_row(result))) {
-        chat::common::Message msg;
-        msg.setMessageId(row[0] ? row[0] : "");
         int msg_type = std::stoi(row[1] ? row[1] : "0");
-        msg.setType(static_cast<chat::common::MessageType>(msg_type));
-        msg.setFrom(row[2] ? row[2] : "");
-        msg.setTo(row[3] ? row[3] : "");
-        msg.setContent(row[4] ? row[4] : "");
+        chat::common::Message msg(
+            static_cast<chat::common::MessageType>(msg_type),
+            row[2] ? row[2] : "",
+            row[3] ? row[3] : "",
+            row[4] ? row[4] : ""
+        );
         msg.setTimestamp(std::stoll(row[5] ? row[5] : "0"));
         messages.push_back(msg);
     }
@@ -205,13 +205,13 @@ std::vector<chat::common::Message> DatabaseManager::loadGroupMessageHistory(
     
     MYSQL_ROW row;
     while ((row = mysql_fetch_row(result))) {
-        chat::common::Message msg;
-        msg.setMessageId(row[0] ? row[0] : "");
         int msg_type = std::stoi(row[1] ? row[1] : "0");
-        msg.setType(static_cast<chat::common::MessageType>(msg_type));
-        msg.setFrom(row[2] ? row[2] : "");
-        msg.setTo(row[3] ? row[3] : ""); // group_id放在to字段
-        msg.setContent(row[4] ? row[4] : "");
+        chat::common::Message msg(
+            static_cast<chat::common::MessageType>(msg_type),
+            row[2] ? row[2] : "",
+            row[3] ? row[3] : "",  // group_id放在to字段
+            row[4] ? row[4] : ""
+        );
         msg.setTimestamp(std::stoll(row[5] ? row[5] : "0"));
         messages.push_back(msg);
     }

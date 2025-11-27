@@ -1,6 +1,25 @@
 # Protocol Buffers定义
 file(GLOB PROTO_FILES "proto/*.proto")
 
+# 检查protobuf和gRPC是否可用
+if(NOT DEFINED PROTOBUF_AVAILABLE)
+    # 如果变量未定义，尝试查找
+    find_package(gRPC QUIET)
+    if(gRPC_FOUND)
+        set(PROTOBUF_AVAILABLE TRUE)
+        set(GRPC_AVAILABLE TRUE)
+    else()
+        find_package(Protobuf QUIET)
+        if(Protobuf_FOUND)
+            set(PROTOBUF_AVAILABLE TRUE)
+            set(GRPC_AVAILABLE FALSE)
+        else()
+            set(PROTOBUF_AVAILABLE FALSE)
+            set(GRPC_AVAILABLE FALSE)
+        endif()
+    endif()
+endif()
+
 # 只有在protobuf可用时才生成代码
 if(PROTOBUF_AVAILABLE OR GRPC_AVAILABLE)
     if(GRPC_AVAILABLE)
@@ -10,33 +29,49 @@ if(PROTOBUF_AVAILABLE OR GRPC_AVAILABLE)
     endif()
     
     if(Protobuf_FOUND)
-        protobuf_generate_cpp(PROTO_SRCS PROTO_HDRS ${PROTO_FILES})
-        
-        # gRPC代码生成
+        # gRPC代码生成（如果可用，使用gRPC生成，否则只生成protobuf）
         if(GRPC_AVAILABLE)
-            foreach(proto_file ${PROTO_FILES})
-                get_filename_component(proto_name ${proto_file} NAME_WE)
-                set(proto_path "${CMAKE_CURRENT_SOURCE_DIR}/proto/${proto_name}.proto")
-                
-                set(grpc_srcs "${CMAKE_CURRENT_BINARY_DIR}/${proto_name}.grpc.pb.cc")
-                set(grpc_hdrs "${CMAKE_CURRENT_BINARY_DIR}/${proto_name}.grpc.pb.h")
-                set(grpc_srcs "${grpc_srcs}" "${CMAKE_CURRENT_BINARY_DIR}/${proto_name}.pb.cc")
-                set(grpc_hdrs "${grpc_hdrs}" "${CMAKE_CURRENT_BINARY_DIR}/${proto_name}.pb.h")
-                
-                add_custom_command(
-                    OUTPUT "${grpc_srcs}" "${grpc_hdrs}"
-                    COMMAND protobuf::protoc
-                    ARGS --grpc_out "${CMAKE_CURRENT_BINARY_DIR}"
-                         --cpp_out "${CMAKE_CURRENT_BINARY_DIR}"
-                         -I "${CMAKE_CURRENT_SOURCE_DIR}/proto"
-                         --plugin=protoc-gen-grpc="${gRPC_CPP_PLUGIN_EXECUTABLE}"
-                         "${proto_path}"
-                    DEPENDS "${proto_path}"
-                )
-                
-                list(APPEND GRPC_SRCS ${grpc_srcs})
-                list(APPEND GRPC_HDRS ${grpc_hdrs})
-            endforeach()
+            # 查找gRPC插件
+            find_program(gRPC_CPP_PLUGIN grpc_cpp_plugin
+                PATHS /opt/homebrew/bin /usr/local/bin /usr/bin
+                NO_DEFAULT_PATH
+            )
+            if(NOT gRPC_CPP_PLUGIN)
+                find_program(gRPC_CPP_PLUGIN grpc_cpp_plugin)
+            endif()
+            
+            if(gRPC_CPP_PLUGIN)
+                foreach(proto_file ${PROTO_FILES})
+                    get_filename_component(proto_name ${proto_file} NAME_WE)
+                    set(proto_path "${CMAKE_CURRENT_SOURCE_DIR}/proto/${proto_name}.proto")
+                    
+                    set(grpc_srcs "${CMAKE_CURRENT_BINARY_DIR}/${proto_name}.grpc.pb.cc")
+                    set(grpc_hdrs "${CMAKE_CURRENT_BINARY_DIR}/${proto_name}.grpc.pb.h")
+                    set(pb_srcs "${CMAKE_CURRENT_BINARY_DIR}/${proto_name}.pb.cc")
+                    set(pb_hdrs "${CMAKE_CURRENT_BINARY_DIR}/${proto_name}.pb.h")
+                    
+                    add_custom_command(
+                        OUTPUT "${grpc_srcs}" "${grpc_hdrs}" "${pb_srcs}" "${pb_hdrs}"
+                        COMMAND protobuf::protoc
+                        ARGS --grpc_out "${CMAKE_CURRENT_BINARY_DIR}"
+                             --cpp_out "${CMAKE_CURRENT_BINARY_DIR}"
+                             -I "${CMAKE_CURRENT_SOURCE_DIR}/proto"
+                             --plugin=protoc-gen-grpc="${gRPC_CPP_PLUGIN}"
+                             "${proto_path}"
+                        DEPENDS "${proto_path}"
+                        COMMENT "Generating gRPC code for ${proto_name}"
+                    )
+                    
+                    list(APPEND GRPC_SRCS "${grpc_srcs}" "${pb_srcs}")
+                    list(APPEND GRPC_HDRS "${grpc_hdrs}" "${pb_hdrs}")
+                endforeach()
+            else()
+                message(WARNING "grpc_cpp_plugin not found, falling back to protobuf only")
+                protobuf_generate_cpp(PROTO_SRCS PROTO_HDRS ${PROTO_FILES})
+            endif()
+        else()
+            # 只生成protobuf代码
+            protobuf_generate_cpp(PROTO_SRCS PROTO_HDRS ${PROTO_FILES})
         endif()
     endif()
 else()
@@ -66,23 +101,18 @@ endif()
 set(ALL_COMMON_SOURCES ${COMMON_SOURCES})
 
 # 只有在protobuf代码生成成功时才添加proto文件
+# 注意：直接添加文件路径，不要检查是否存在（文件在构建时才会生成）
 if(PROTOBUF_AVAILABLE OR GRPC_AVAILABLE)
-    if(Protobuf_FOUND AND PROTO_SRCS)
-        # 检查文件是否存在
-        foreach(proto_src ${PROTO_SRCS})
-            if(EXISTS "${proto_src}")
-                list(APPEND ALL_COMMON_SOURCES "${proto_src}")
-            endif()
-        endforeach()
+    if(Protobuf_FOUND)
+        if(PROTO_SRCS)
+            list(APPEND ALL_COMMON_SOURCES ${PROTO_SRCS})
+        endif()
     endif()
     
-    if(GRPC_AVAILABLE AND GRPC_SRCS)
-        # 检查文件是否存在
-        foreach(grpc_src ${GRPC_SRCS})
-            if(EXISTS "${grpc_src}")
-                list(APPEND ALL_COMMON_SOURCES "${grpc_src}")
-            endif()
-        endforeach()
+    if(GRPC_AVAILABLE)
+        if(GRPC_SRCS)
+            list(APPEND ALL_COMMON_SOURCES ${GRPC_SRCS})
+        endif()
     endif()
 endif()
 

@@ -86,6 +86,37 @@ docker-compose up -d mysql redis consul
 ./tests/scripts/test_client.sh
 ```
 
+### 4. 自动化测试
+
+运行自动化测试套件：
+```bash
+./tests/scripts/automated_test.sh
+```
+
+这个脚本会：
+- 检查服务健康状态
+- 测试TCP连接
+- 测试客户端启动
+- 使用expect自动化客户端交互（如果可用）
+- 检查服务日志
+
+### 5. 交互式客户端测试
+
+便捷的客户端测试助手：
+```bash
+# 检查服务状态
+./tests/scripts/test_client_interactive.sh check-services
+
+# 启动第一个测试客户端
+./tests/scripts/test_client_interactive.sh start-client1
+
+# 启动第二个测试客户端（在另一个终端）
+./tests/scripts/test_client_interactive.sh start-client2
+
+# 运行快速自动化测试
+./tests/scripts/test_client_interactive.sh quick-test
+```
+
 ## 测试用例
 
 ### 公共模块测试 (test_common.cpp)

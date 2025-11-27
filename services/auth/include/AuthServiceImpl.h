@@ -3,16 +3,20 @@
 
 #include "auth.grpc.pb.h"
 #include <grpcpp/grpcpp.h>
+// 包含完整的类定义，因为方法体中需要访问成员函数
+#include "DatabaseManager.h"
+#include "SessionManager.h"
 
 namespace chat {
-namespace auth {
+namespace common {
+    class DatabaseManager;
+}
 
-class DatabaseManager;
-class SessionManager;
+namespace auth {
 
 class AuthServiceImpl : public chat::auth::AuthService::Service {
 public:
-    AuthServiceImpl(DatabaseManager* db_mgr, SessionManager* session_mgr);
+    AuthServiceImpl(chat::common::DatabaseManager* db_mgr, SessionManager* session_mgr);
     
     grpc::Status Register(grpc::ServerContext* context,
                          const chat::auth::RegisterRequest* request,
@@ -31,7 +35,7 @@ public:
                                chat::auth::ValidateTokenResponse* response) override;
     
 private:
-    DatabaseManager* db_mgr_;
+    chat::common::DatabaseManager* db_mgr_;
     SessionManager* session_mgr_;
     
     std::string hashPassword(const std::string& password, const std::string& salt);

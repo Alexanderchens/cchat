@@ -3,7 +3,13 @@
 
 #include <string>
 #include <vector>
+#include <queue>
+#include <mutex>
+#include <condition_variable>
 #include "Message.h"
+
+// 前向声明 MySQL 结构体（在命名空间外，避免命名空间污染）
+struct MYSQL;
 
 namespace chat {
 namespace message {
@@ -38,16 +44,16 @@ private:
     std::string user_;
     std::string password_;
     
-    struct MYSQL* getConnection();
-    void releaseConnection(struct MYSQL* conn);
+    MYSQL* getConnection();
+    void releaseConnection(MYSQL* conn);
     
-    std::queue<struct MYSQL*> connection_pool_;
+    std::queue<MYSQL*> connection_pool_;
     std::mutex pool_mutex_;
     std::condition_variable pool_condition_;
     int pool_size_;
     
-    struct MYSQL* createConnection();
-    void closeConnection(struct MYSQL* conn);
+    MYSQL* createConnection();
+    void closeConnection(MYSQL* conn);
 };
 
 } // namespace message

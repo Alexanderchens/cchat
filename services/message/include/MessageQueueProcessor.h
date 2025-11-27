@@ -7,6 +7,7 @@
 namespace chat {
 namespace message {
 
+// 前向声明（实现文件中会包含完整的定义）
 class RedisClient;
 
 class MessageQueueProcessor {

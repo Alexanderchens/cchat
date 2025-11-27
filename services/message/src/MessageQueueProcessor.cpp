@@ -1,4 +1,5 @@
 #include "MessageQueueProcessor.h"
+#include "../include/RedisClient.h"
 #include "RedisClient.h"
 #include "Logger.h"
 #include <sstream>
@@ -84,10 +85,18 @@ void MessageQueueProcessor::processMessage(const std::string& message_data) {
     int64_t timestamp = std::stoll(parts[5]);
     int type = std::stoi(parts[6]);
     
-    LOG_INFO("Processing message: " + message_id + " from " + from_user);
+    LOG_INFO("Processing message: " + message_id + " from " + from_user + " type=" + std::to_string(type));
     
-    // TODO: 通知Gateway Service推送消息到目标客户端
-    // 这里需要与Gateway Service通信
+    // 通过Redis发布/订阅机制通知Gateway Service推送消息
+    // 使用Redis PUBLISH命令，Gateway Service会订阅这个channel
+    std::string channel = "message_push_channel";
+    
+    // 发布消息到Redis channel，Gateway Service会收到并推送给客户端
+    if (!redis_client_->publish(channel, message_data)) {
+        LOG_ERROR("Failed to publish message to Redis channel: " + channel);
+    } else {
+        LOG_INFO("Published message " + message_id + " to channel " + channel);
+    }
 }
 
 } // namespace message

@@ -3,14 +3,16 @@
 
 #include "message.grpc.pb.h"
 #include <grpcpp/grpcpp.h>
+// 包含完整的类定义，因为方法体中需要访问成员函数
+// 使用相对路径避免与common/include/DatabaseManager.h冲突
+#include "./DatabaseManager.h"
+#include "./RedisClient.h"
 
 namespace chat {
 namespace message {
 
-class DatabaseManager;
-class RedisClient;
-
-class MessageServiceImpl : public chat::message::MessageService::Service {
+// 使用完全限定名避免与protobuf生成的类冲突
+class MessageServiceImpl : public ::chat::message::MessageService::Service {
 public:
     MessageServiceImpl(DatabaseManager* db_mgr, RedisClient* redis_client);
     

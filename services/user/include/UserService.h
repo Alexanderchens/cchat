@@ -9,14 +9,16 @@
 namespace chat {
 namespace user {
 
-class UserService {
+class ConsulClient;
+
+class UserServer {
 public:
-    UserService(int grpc_port,
+    UserServer(int grpc_port,
                 const std::string& db_host, int db_port,
                 const std::string& db_name, const std::string& db_user, const std::string& db_password,
                 const std::string& redis_host, int redis_port);
     
-    ~UserService();
+    ~UserServer();
     
     bool start();
     void stop();
@@ -34,6 +36,9 @@ private:
     
     std::unique_ptr<grpc::Server> server_;
     std::unique_ptr<UserServiceImpl> service_impl_;
+    std::unique_ptr<ConsulClient> consul_client_;
+    
+    void registerToConsul();
 };
 
 } // namespace user

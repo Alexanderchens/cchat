@@ -15,14 +15,15 @@ namespace group {
 class DatabaseManager;
 class RedisClient;
 class ConsulClient;
+class GroupServiceImpl;
 
-class GroupService {
+class GroupServer {
 public:
-    GroupService(int grpc_port, const std::string& db_host, int db_port,
+    GroupServer(int grpc_port, const std::string& db_host, int db_port,
                  const std::string& db_name, const std::string& db_user,
                  const std::string& db_password, const std::string& redis_host,
                  int redis_port);
-    ~GroupService();
+    ~GroupServer();
     
     bool start();
     void stop();
@@ -34,6 +35,7 @@ private:
     std::unique_ptr<DatabaseManager> db_mgr_;
     std::unique_ptr<RedisClient> redis_client_;
     std::unique_ptr<ConsulClient> consul_client_;
+    std::unique_ptr<GroupServiceImpl> service_impl_;  // 保持服务实现对象存活
     
     std::atomic<bool> running_;
     

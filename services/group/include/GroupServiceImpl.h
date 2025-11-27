@@ -3,14 +3,15 @@
 
 #include "group.grpc.pb.h"
 #include <grpcpp/grpcpp.h>
+// 包含完整的类定义，因为方法体中需要访问成员函数
+#include "DatabaseManager.h"
+#include "RedisClient.h"
 
 namespace chat {
 namespace group {
 
-class DatabaseManager;
-class RedisClient;
-
-class GroupServiceImpl : public chat::group::GroupService::Service {
+// 使用完全限定名避免与protobuf生成的类冲突
+class GroupServiceImpl : public ::chat::group::GroupService::Service {
 public:
     GroupServiceImpl(DatabaseManager* db_mgr, RedisClient* redis_client);
     

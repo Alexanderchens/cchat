@@ -1,8 +1,9 @@
 #include "ClientSocket.h"
-#include "../common/include/Logger.h"
+#include "Logger.h"
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#include <netdb.h>
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/select.h>
@@ -44,11 +45,28 @@ bool ClientSocket::connect(const std::string& server_ip, int port) {
     server_addr.sin_family = AF_INET;
     server_addr.sin_port = htons(port);
     
+    // 尝试解析IP地址（支持IPv4格式）
     if (inet_pton(AF_INET, server_ip.c_str(), &server_addr.sin_addr) <= 0) {
-        LOG_ERROR("Invalid server IP address: " + server_ip);
-        close(socket_fd_);
-        socket_fd_ = -1;
-        return false;
+        // 如果不是IP地址格式，尝试解析主机名
+        struct hostent* host_entry = gethostbyname(server_ip.c_str());
+        if (host_entry == nullptr) {
+            LOG_ERROR("Invalid server IP address or hostname: " + server_ip);
+            LOG_ERROR("DNS resolution failed: " + std::string(hstrerror(h_errno)));
+            close(socket_fd_);
+            socket_fd_ = -1;
+            return false;
+        }
+        
+        // 使用解析到的IP地址
+        if (host_entry->h_addr_list[0] != nullptr) {
+            memcpy(&server_addr.sin_addr, host_entry->h_addr_list[0], host_entry->h_length);
+            LOG_INFO("Resolved hostname " + server_ip + " to IP address");
+        } else {
+            LOG_ERROR("No IP address found for hostname: " + server_ip);
+            close(socket_fd_);
+            socket_fd_ = -1;
+            return false;
+        }
     }
     
     // 连接服务器
@@ -79,7 +97,7 @@ bool ClientSocket::isConnected() const {
     return connected_ && socket_fd_ >= 0;
 }
 
-bool ClientSocket::sendMessage(const Message& msg) {
+bool ClientSocket::sendMessage(const chat::common::Message& msg) {
     if (!isConnected()) {
         return false;
     }
@@ -87,10 +105,18 @@ bool ClientSocket::sendMessage(const Message& msg) {
     std::lock_guard<std::mutex> lock(send_mutex_);
     
     std::string data = msg.serialize();
+    
+    // 发送消息长度前缀（4字节，网络字节序）
+    uint32_t msg_length = htonl(static_cast<uint32_t>(data.length()));
+    if (!sendData(reinterpret_cast<const char*>(&msg_length), sizeof(msg_length))) {
+        return false;
+    }
+    
+    // 发送消息内容
     return sendData(data.c_str(), data.length());
 }
 
-Message* ClientSocket::receiveMessage() {
+chat::common::Message* ClientSocket::receiveMessage() {
     if (!isConnected()) {
         return nullptr;
     }
@@ -116,7 +142,8 @@ Message* ClientSocket::receiveMessage() {
     
     // 反序列化消息
     try {
-        Message* msg = new Message(Message::deserialize(buffer.data(), msg_length));
+        chat::common::Message* msg = new chat::common::Message(
+            chat::common::Message::deserialize(buffer.data(), msg_length));
         return msg;
     } catch (...) {
         LOG_ERROR("Failed to deserialize message");

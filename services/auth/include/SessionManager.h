@@ -8,7 +8,6 @@ namespace common {
     class RedisClient;
 }
 
-namespace chat {
 namespace auth {
 
 class SessionManager {

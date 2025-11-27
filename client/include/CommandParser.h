@@ -10,6 +10,9 @@ namespace client {
 
 enum class CommandType {
     UNKNOWN,
+    LOGIN,             // /login <username> <password>
+    REGISTER,          // /register <username> <password>
+    LOGOUT,            // /logout
     SEND_MESSAGE,      // /msg <user> <message>
     GROUP_MESSAGE,      // /group <group_id> <message>
     CREATE_GROUP,      // /create <group_name> [description]
@@ -17,6 +20,7 @@ enum class CommandType {
     LEAVE_GROUP,       // /leave <group_id>
     LIST_GROUPS,       // /groups
     LIST_USERS,        // /users
+    HISTORY,           // /history [user|group_id] [limit]
     QUIT,              // /quit or /exit
     HELP,              // /help
     CLEAR,             // /clear

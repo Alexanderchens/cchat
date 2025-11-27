@@ -1,6 +1,4 @@
 #include "GroupServiceImpl.h"
-#include "DatabaseManager.h"
-#include "RedisClient.h"
 #include "Logger.h"
 #include <random>
 #include <sstream>
@@ -87,14 +85,14 @@ grpc::Status GroupServiceImpl::DeleteGroup(grpc::ServerContext* context,
     LOG_INFO("DeleteGroup request for " + request->group_id() + " by " + request->requester());
     
     // 检查是否为创建者
-    auto group_info = db_mgr_->loadGroup(request->group_id());
-    if (!group_info) {
+    auto group_info_data = db_mgr_->loadGroup(request->group_id());
+    if (!group_info_data) {
         response->set_success(false);
         response->set_message("Group not found");
         return grpc::Status::OK;
     }
     
-    if (group_info->creator != request->requester()) {
+    if (group_info_data->creator != request->requester()) {
         response->set_success(false);
         response->set_message("Only the creator can delete the group");
         return grpc::Status::OK;
@@ -124,8 +122,8 @@ grpc::Status GroupServiceImpl::JoinGroup(grpc::ServerContext* context,
     LOG_INFO("JoinGroup request: " + request->username() + " -> " + request->group_id());
     
     // 检查群组是否存在
-    auto group_info = db_mgr_->loadGroup(request->group_id());
-    if (!group_info) {
+    auto group_info_data = db_mgr_->loadGroup(request->group_id());
+    if (!group_info_data) {
         response->set_success(false);
         response->set_message("Group not found");
         return grpc::Status::OK;
@@ -169,8 +167,8 @@ grpc::Status GroupServiceImpl::LeaveGroup(grpc::ServerContext* context,
     }
     
     // 检查是否是创建者
-    auto group_info = db_mgr_->loadGroup(request->group_id());
-    if (group_info && group_info->creator == request->username()) {
+    auto group_info_data = db_mgr_->loadGroup(request->group_id());
+    if (group_info_data && group_info_data->creator == request->username()) {
         response->set_success(false);
         response->set_message("Creator cannot leave the group");
         return grpc::Status::OK;
@@ -182,6 +180,17 @@ grpc::Status GroupServiceImpl::LeaveGroup(grpc::ServerContext* context,
         response->set_success(false);
         response->set_message("Failed to leave group");
         return grpc::Status::OK;
+    }
+    
+    // 检查群组是否为空，如果为空则删除群组
+    int member_count = db_mgr_->getGroupMemberCount(request->group_id());
+    if (member_count == 0) {
+        LOG_INFO("Group " + request->group_id() + " is empty, deleting it");
+        if (!db_mgr_->deleteGroup(request->group_id())) {
+            LOG_ERROR("Failed to delete empty group: " + request->group_id());
+        } else {
+            LOG_INFO("Empty group deleted: " + request->group_id());
+        }
     }
     
     // 清除缓存
@@ -206,8 +215,8 @@ grpc::Status GroupServiceImpl::GetGroupInfo(grpc::ServerContext* context,
     }
     
     // 从数据库加载
-    auto group_info = db_mgr_->loadGroup(request->group_id());
-    if (!group_info) {
+    auto group_info_data = db_mgr_->loadGroup(request->group_id());
+    if (!group_info_data) {
         response->set_success(false);
         return grpc::Status::OK;
     }
@@ -217,11 +226,11 @@ grpc::Status GroupServiceImpl::GetGroupInfo(grpc::ServerContext* context,
     
     response->set_success(true);
     auto* group = response->mutable_group();
-    group->set_group_id(group_info->group_id);
-    group->set_group_name(group_info->group_name);
-    group->set_creator(group_info->creator);
-    group->set_description(group_info->description);
-    group->set_created_at(group_info->created_at);
+    group->set_group_id(group_info_data->group_id);
+    group->set_group_name(group_info_data->group_name);
+    group->set_creator(group_info_data->creator);
+    group->set_description(group_info_data->description);
+    group->set_created_at(group_info_data->created_at);
     group->set_member_count(member_count);
     
     // 缓存结果（5分钟）
@@ -236,11 +245,11 @@ grpc::Status GroupServiceImpl::GetGroupMembers(grpc::ServerContext* context,
     auto members = db_mgr_->loadGroupMembers(request->group_id());
     
     response->set_success(true);
-    for (const auto& member : members) {
+    for (const auto& member_data : members) {
         auto* m = response->add_members();
-        m->set_username(member.username);
-        m->set_role(member.role);
-        m->set_joined_at(member.joined_at);
+        m->set_username(member_data.username);
+        m->set_role(member_data.role);
+        m->set_joined_at(member_data.joined_at);
     }
     
     return grpc::Status::OK;

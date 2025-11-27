@@ -1,5 +1,5 @@
 #include "ChatUI.h"
-#include "../common/include/Logger.h"
+#include "Logger.h"
 #include <iostream>
 #include <iomanip>
 #include <sstream>
@@ -26,7 +26,7 @@ void ChatUI::cleanup() {
     // 清理资源
 }
 
-void ChatUI::displayMessage(const Message& msg) {
+void ChatUI::displayMessage(const chat::common::Message& msg) {
     std::lock_guard<std::mutex> lock(display_mutex_);
     
     printMessage(msg);
@@ -129,7 +129,7 @@ void ChatUI::setUsername(const std::string& username) {
 
 void ChatUI::printHeader() {
     std::cout << "╔══════════════════════════════════════════════════════════╗" << std::endl;
-    std::cout << "║          C++ Chat Client v1.0                          ║" << std::endl;
+    std::cout << "║          cchat Client v1.0                          ║" << std::endl;
     if (!current_username_.empty()) {
         std::cout << "║  User: " << std::setw(47) << std::left << current_username_ << "║" << std::endl;
     }
@@ -137,7 +137,7 @@ void ChatUI::printHeader() {
     std::cout << std::endl;
 }
 
-void ChatUI::printMessage(const Message& msg) {
+void ChatUI::printMessage(const chat::common::Message& msg) {
     std::string timestamp_str = formatTimestamp(msg.getTimestamp());
     std::string from = msg.getFrom().empty() ? "System" : msg.getFrom();
     

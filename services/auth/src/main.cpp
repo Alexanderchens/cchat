@@ -4,7 +4,7 @@
 #include <csignal>
 #include <cstdlib>
 
-std::unique_ptr<chat::auth::AuthService> g_service;
+std::unique_ptr<chat::auth::AuthServer> g_service;
 
 void signalHandler(int signal) {
     if (g_service) {
@@ -21,7 +21,7 @@ int main(int argc, char* argv[]) {
     int db_port = 3306;
     std::string db_name = "chatdb";
     std::string db_user = "root";
-    std::string db_password = "password";
+    std::string db_password = "";  // 默认空密码，可通过命令行参数覆盖
     std::string redis_host = "localhost";
     int redis_port = 6379;
     
@@ -71,7 +71,7 @@ int main(int argc, char* argv[]) {
     LOG_INFO("gRPC Port: " + std::to_string(grpc_port));
     
     // 创建并启动服务
-    g_service = std::make_unique<chat::auth::AuthService>(
+    g_service = std::make_unique<chat::auth::AuthServer>(
         grpc_port, db_host, db_port, db_name, db_user, db_password,
         redis_host, redis_port
     );

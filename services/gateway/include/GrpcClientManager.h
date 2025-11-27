@@ -7,27 +7,18 @@
 #include <map>
 #include <mutex>
 
+// 包含protobuf生成的gRPC头文件
+// 这些文件在build/common目录中生成
+#include "auth.grpc.pb.h"
+#include "message.grpc.pb.h"
+#include "group.grpc.pb.h"
+#include "user.grpc.pb.h"
+
 namespace grpc {
     class Channel;
 }
 
 namespace chat {
-namespace auth {
-    class AuthService;
-}
-
-namespace message {
-    class MessageService;
-}
-
-namespace group {
-    class GroupService;
-}
-
-namespace user {
-    class UserService;
-}
-
 namespace gateway {
 
 class ConsulClient;
@@ -37,7 +28,7 @@ public:
     GrpcClientManager();
     ~GrpcClientManager();
     
-    // 获取服务客户端
+    // 获取服务客户端（返回shared_ptr）
     std::shared_ptr<chat::auth::AuthService::Stub> getAuthClient();
     std::shared_ptr<chat::message::MessageService::Stub> getMessageClient();
     std::shared_ptr<chat::group::GroupService::Stub> getGroupClient();

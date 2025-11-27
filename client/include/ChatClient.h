@@ -36,6 +36,7 @@ public:
     bool isLoggedIn() const { return logged_in_; }
     std::string getUsername() const { return username_; }
     std::string getToken() const { return token_; }
+    bool showStatus();  // 显示连接状态
     
 private:
     std::unique_ptr<ClientSocket> socket_;
@@ -51,11 +52,17 @@ private:
     std::string server_ip_;
     int server_port_;
     
+    // 群组名称到ID的映射
+    std::map<std::string, std::string> group_name_to_id_;
+    std::mutex group_map_mutex_;
+    
     void setupCallbacks();
-    void handleReceivedMessage(const Message& msg);
+    void handleReceivedMessage(const chat::common::Message& msg);
     void handleError(const std::string& error);
     void processUserInput(const std::string& input);
-    bool sendMessage(const Message& msg);
+    bool sendMessage(const chat::common::Message& msg);
+    void updateGroupMap(const std::string& group_id, const std::string& group_name);
+    std::string findGroupIdByName(const std::string& group_name);
 };
 
 } // namespace client

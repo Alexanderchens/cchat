@@ -15,7 +15,7 @@ namespace client {
 
 class MessageReceiver {
 public:
-    using MessageCallback = std::function<void(const Message&)>;
+    using MessageCallback = std::function<void(const chat::common::Message&)>;
     
     MessageReceiver(ClientSocket* socket);
     ~MessageReceiver();
@@ -29,7 +29,7 @@ public:
     
     // 获取消息队列
     bool hasMessage();
-    Message popMessage();
+    chat::common::Message popMessage();
     
 private:
     ClientSocket* socket_;
@@ -39,12 +39,12 @@ private:
     MessageCallback message_callback_;
     std::function<void(const std::string&)> error_callback_;
     
-    std::queue<Message> message_queue_;
+    std::queue<chat::common::Message> message_queue_;
     std::mutex queue_mutex_;
     std::condition_variable queue_condition_;
     
     void receiverLoop();
-    void handleMessage(const Message& msg);
+    void handleMessage(const chat::common::Message& msg);
 };
 
 } // namespace client

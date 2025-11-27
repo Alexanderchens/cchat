@@ -1,4 +1,4 @@
-#include "DatabaseManager.h"
+#include "../include/DatabaseManager.h"
 #include "Logger.h"
 #include <mysql/mysql.h>
 #include <queue>
@@ -99,7 +99,7 @@ bool DatabaseManager::saveGroup(const std::string& group_id, const std::string& 
     mysql_real_escape_string(conn, escaped_desc, description.c_str(), description.length());
     
     std::ostringstream query;
-    query << "INSERT INTO groups (group_id, group_name, creator, description, created_at) "
+    query << "INSERT INTO `groups` (group_id, group_name, creator, description, created_at) "
           << "VALUES ('" << group_id << "', '" << group_name << "', '"
           << creator << "', '" << escaped_desc << "', " << created_at << ")";
     
@@ -112,14 +112,14 @@ bool DatabaseManager::saveGroup(const std::string& group_id, const std::string& 
     return success;
 }
 
-std::shared_ptr<GroupInfo> DatabaseManager::loadGroup(const std::string& group_id) {
+std::shared_ptr<GroupInfoData> DatabaseManager::loadGroup(const std::string& group_id) {
     MYSQL* conn = getConnection();
     if (!conn) {
         return nullptr;
     }
     
     std::string query = "SELECT group_id, group_name, creator, description, created_at, max_members "
-                       "FROM groups WHERE group_id='" + group_id + "'";
+                       "FROM `groups` WHERE group_id='" + group_id + "'";
     
     if (mysql_query(conn, query.c_str()) != 0) {
         LOG_ERROR("Failed to load group: " + std::string(mysql_error(conn)));
@@ -135,7 +135,7 @@ std::shared_ptr<GroupInfo> DatabaseManager::loadGroup(const std::string& group_i
     }
     
     MYSQL_ROW row = mysql_fetch_row(result);
-    auto group_info = std::make_shared<GroupInfo>();
+    auto group_info = std::make_shared<GroupInfoData>();
     group_info->group_id = row[0] ? row[0] : "";
     group_info->group_name = row[1] ? row[1] : "";
     group_info->creator = row[2] ? row[2] : "";
@@ -154,7 +154,7 @@ bool DatabaseManager::deleteGroup(const std::string& group_id) {
         return false;
     }
     
-    std::string query = "DELETE FROM groups WHERE group_id='" + group_id + "'";
+    std::string query = "DELETE FROM `groups` WHERE group_id='" + group_id + "'";
     bool success = (mysql_query(conn, query.c_str()) == 0);
     if (!success) {
         LOG_ERROR("Failed to delete group: " + std::string(mysql_error(conn)));
@@ -257,8 +257,8 @@ int DatabaseManager::getGroupMemberCount(const std::string& group_id) {
     return count;
 }
 
-std::vector<GroupMember> DatabaseManager::loadGroupMembers(const std::string& group_id) {
-    std::vector<GroupMember> members;
+std::vector<GroupMemberData> DatabaseManager::loadGroupMembers(const std::string& group_id) {
+    std::vector<GroupMemberData> members;
     MYSQL* conn = getConnection();
     if (!conn) {
         return members;
@@ -280,7 +280,7 @@ std::vector<GroupMember> DatabaseManager::loadGroupMembers(const std::string& gr
     
     MYSQL_ROW row;
     while ((row = mysql_fetch_row(result))) {
-        GroupMember member;
+        GroupMemberData member;
         member.username = row[0] ? row[0] : "";
         member.role = row[1] ? row[1] : "";
         member.joined_at = std::stoll(row[2] ? row[2] : "0");
@@ -292,15 +292,15 @@ std::vector<GroupMember> DatabaseManager::loadGroupMembers(const std::string& gr
     return members;
 }
 
-std::vector<UserGroupInfo> DatabaseManager::loadUserGroups(const std::string& username) {
-    std::vector<UserGroupInfo> groups;
+std::vector<UserGroupInfoData> DatabaseManager::loadUserGroups(const std::string& username) {
+    std::vector<UserGroupInfoData> groups;
     MYSQL* conn = getConnection();
     if (!conn) {
         return groups;
     }
     
     std::string query = "SELECT g.group_id, g.group_name, gm.joined_at "
-                       "FROM groups g JOIN group_members gm ON g.group_id = gm.group_id "
+                       "FROM `groups` g JOIN group_members gm ON g.group_id = gm.group_id "
                        "WHERE gm.username='" + username + "' ORDER BY gm.joined_at DESC";
     
     if (mysql_query(conn, query.c_str()) != 0) {
@@ -316,7 +316,7 @@ std::vector<UserGroupInfo> DatabaseManager::loadUserGroups(const std::string& us
     
     MYSQL_ROW row;
     while ((row = mysql_fetch_row(result))) {
-        UserGroupInfo info;
+        UserGroupInfoData info;
         info.group_id = row[0] ? row[0] : "";
         info.group_name = row[1] ? row[1] : "";
         info.joined_at = std::stoll(row[2] ? row[2] : "0");

@@ -3,8 +3,8 @@
 
 #include <grpcpp/grpcpp.h>
 #include "user.grpc.pb.h"
-#include "DatabaseManager.h"
-#include "RedisClient.h"
+#include "../include/DatabaseManager.h"
+#include "../include/RedisClient.h"
 #include "Logger.h"
 
 namespace chat {

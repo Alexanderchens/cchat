@@ -1,5 +1,5 @@
 #include "NotificationServiceImpl.h"
-#include "RedisClient.h"
+#include "../include/RedisClient.h"
 #include "Logger.h"
 #include <sstream>
 #include <ctime>
@@ -14,6 +14,10 @@ namespace notification {
 
 NotificationServiceImpl::NotificationServiceImpl(const std::string& redis_host, int redis_port) {
     redis_client_ = std::make_unique<RedisClient>(redis_host, redis_port);
+    // 初始化Redis连接
+    if (!initialize()) {
+        throw std::runtime_error("Failed to initialize NotificationServiceImpl");
+    }
 }
 
 NotificationServiceImpl::~NotificationServiceImpl() {

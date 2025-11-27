@@ -2,6 +2,8 @@
 #include "Logger.h"
 #include "Message.h"
 #include <unistd.h>
+#include <sys/socket.h>
+#include <arpa/inet.h>  // For htonl/ntohl
 #include <cstring>
 #include <random>
 #include <sstream>
@@ -14,7 +16,8 @@ namespace gateway {
 
 ClientConnection::ClientConnection(int socket_fd)
     : socket_fd_(socket_fd)
-    , connected_(true) {
+    , connected_(true)
+    , token_("") {
     client_id_ = generateClientId();
 }
 
@@ -44,33 +47,40 @@ bool ClientConnection::sendMessage(const chat::common::Message& msg) {
     }
     
     std::string data = msg.serialize();
+    
+    // 发送消息长度前缀（4字节，网络字节序）
+    uint32_t msg_length = htonl(static_cast<uint32_t>(data.length()));
+    if (!sendData(reinterpret_cast<const char*>(&msg_length), sizeof(msg_length))) {
+        return false;
+    }
+    
+    // 发送消息内容
     return sendData(data.data(), data.length());
 }
 
 std::unique_ptr<chat::common::Message> ClientConnection::receiveMessage() {
-    // 先读取消息头（24字节）
-    char header[24];
-    if (!receiveData(header, 24)) {
+    // 先接收消息长度前缀（4字节，网络字节序）
+    uint32_t msg_length = 0;
+    if (!receiveData(reinterpret_cast<char*>(&msg_length), sizeof(msg_length))) {
         return nullptr;
     }
     
-    // 解析消息头
-    uint32_t from_len = *reinterpret_cast<uint32_t*>(header + 4);
-    uint32_t to_len = *reinterpret_cast<uint32_t*>(header + 8);
-    uint32_t content_len = *reinterpret_cast<uint32_t*>(header + 12);
+    msg_length = ntohl(msg_length);
     
-    size_t total_len = 24 + from_len + to_len + content_len;
-    std::vector<char> buffer(total_len);
-    std::memcpy(buffer.data(), header, 24);
+    if (msg_length == 0 || msg_length > 1024 * 1024) { // 最大1MB
+        LOG_ERROR("Invalid message length: " + std::to_string(msg_length));
+        return nullptr;
+    }
     
-    // 读取消息体
-    if (!receiveData(buffer.data() + 24, total_len - 24)) {
+    // 接收消息内容
+    std::vector<char> buffer(msg_length);
+    if (!receiveData(buffer.data(), msg_length)) {
         return nullptr;
     }
     
     try {
         auto msg = std::make_unique<chat::common::Message>();
-        *msg = chat::common::Message::deserialize(buffer.data(), total_len);
+        *msg = chat::common::Message::deserialize(buffer.data(), msg_length);
         return msg;
     } catch (const std::exception& e) {
         LOG_ERROR("Failed to deserialize message: " + std::string(e.what()));

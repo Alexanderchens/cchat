@@ -3,7 +3,7 @@
 
 #include <grpcpp/grpcpp.h>
 #include "notification.grpc.pb.h"
-#include "RedisClient.h"
+#include "../include/RedisClient.h"
 #include "Logger.h"
 #include <string>
 #include <memory>

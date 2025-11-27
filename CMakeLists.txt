@@ -44,6 +44,10 @@ else()
     set(GRPC_AVAILABLE TRUE)
 endif()
 
+# 传递变量到子目录
+set(PROTOBUF_AVAILABLE ${PROTOBUF_AVAILABLE} CACHE BOOL "Protobuf available")
+set(GRPC_AVAILABLE ${GRPC_AVAILABLE} CACHE BOOL "gRPC available")
+
 # 公共库
 add_subdirectory(common)
 

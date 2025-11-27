@@ -1,4 +1,4 @@
-#include "DatabaseManager.h"
+#include "../include/DatabaseManager.h"
 #include "Logger.h"
 #include <mysql/mysql.h>
 #include <queue>
@@ -87,7 +87,7 @@ void DatabaseManager::releaseConnection(MYSQL* conn) {
     pool_condition_.notify_one();
 }
 
-std::shared_ptr<UserInfo> DatabaseManager::getUserInfo(const std::string& username) {
+std::shared_ptr<UserInfoData> DatabaseManager::getUserInfo(const std::string& username) {
     MYSQL* conn = getConnection();
     if (!conn) {
         return nullptr;
@@ -110,7 +110,7 @@ std::shared_ptr<UserInfo> DatabaseManager::getUserInfo(const std::string& userna
     }
     
     MYSQL_ROW row = mysql_fetch_row(result);
-    auto user_info = std::make_shared<UserInfo>();
+    auto user_info = std::make_shared<UserInfoData>();
     user_info->user_id = row[0] ? row[0] : "";
     user_info->username = row[1] ? row[1] : "";
     user_info->is_online = (row[2] && atoi(row[2]) == 1);
@@ -122,7 +122,7 @@ std::shared_ptr<UserInfo> DatabaseManager::getUserInfo(const std::string& userna
     return user_info;
 }
 
-std::shared_ptr<UserInfo> DatabaseManager::getUserInfoById(const std::string& user_id) {
+std::shared_ptr<UserInfoData> DatabaseManager::getUserInfoById(const std::string& user_id) {
     MYSQL* conn = getConnection();
     if (!conn) {
         return nullptr;
@@ -145,7 +145,7 @@ std::shared_ptr<UserInfo> DatabaseManager::getUserInfoById(const std::string& us
     }
     
     MYSQL_ROW row = mysql_fetch_row(result);
-    auto user_info = std::make_shared<UserInfo>();
+    auto user_info = std::make_shared<UserInfoData>();
     user_info->user_id = row[0] ? row[0] : "";
     user_info->username = row[1] ? row[1] : "";
     user_info->is_online = (row[2] && atoi(row[2]) == 1);

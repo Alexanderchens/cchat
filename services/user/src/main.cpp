@@ -4,7 +4,7 @@
 #include <csignal>
 #include <cstdlib>
 
-std::unique_ptr<chat::user::UserService> g_service;
+std::unique_ptr<chat::user::UserServer> g_service;
 
 void signalHandler(int signal) {
     if (g_service) {
@@ -71,7 +71,7 @@ int main(int argc, char* argv[]) {
     LOG_INFO("gRPC Port: " + std::to_string(grpc_port));
     
     // 创建并启动服务
-    g_service = std::make_unique<chat::user::UserService>(
+    g_service = std::make_unique<chat::user::UserServer>(
         grpc_port, db_host, db_port, db_name, db_user, db_password,
         redis_host, redis_port
     );

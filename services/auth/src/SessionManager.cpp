@@ -1,5 +1,5 @@
 #include "SessionManager.h"
-#include "RedisClient.h"
+#include "../../common/include/RedisClient.h"
 
 namespace chat {
 namespace auth {

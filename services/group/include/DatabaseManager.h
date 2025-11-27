@@ -4,8 +4,14 @@
 #include <string>
 #include <vector>
 #include <memory>
+#include <queue>
+#include <mutex>
+#include <condition_variable>
 
-struct GroupInfo {
+// 前向声明 MySQL 结构体（在命名空间外，避免命名空间污染）
+struct MYSQL;
+
+struct GroupInfoData {
     std::string group_id;
     std::string group_name;
     std::string creator;
@@ -14,13 +20,13 @@ struct GroupInfo {
     int max_members;
 };
 
-struct GroupMember {
+struct GroupMemberData {
     std::string username;
     std::string role;
     int64_t joined_at;
 };
 
-struct UserGroupInfo {
+struct UserGroupInfoData {
     std::string group_id;
     std::string group_name;
     int64_t joined_at;
@@ -44,7 +50,7 @@ public:
                   const std::string& creator, const std::string& description,
                   int64_t created_at);
     
-    std::shared_ptr<GroupInfo> loadGroup(const std::string& group_id);
+    std::shared_ptr<GroupInfoData> loadGroup(const std::string& group_id);
     bool deleteGroup(const std::string& group_id);
     
     // 成员相关
@@ -53,8 +59,8 @@ public:
     bool removeGroupMember(const std::string& group_id, const std::string& username);
     bool isGroupMember(const std::string& group_id, const std::string& username);
     int getGroupMemberCount(const std::string& group_id);
-    std::vector<GroupMember> loadGroupMembers(const std::string& group_id);
-    std::vector<UserGroupInfo> loadUserGroups(const std::string& username);
+    std::vector<GroupMemberData> loadGroupMembers(const std::string& group_id);
+    std::vector<UserGroupInfoData> loadUserGroups(const std::string& username);
     
 private:
     std::string host_;
@@ -63,16 +69,16 @@ private:
     std::string user_;
     std::string password_;
     
-    struct MYSQL* getConnection();
-    void releaseConnection(struct MYSQL* conn);
+    MYSQL* getConnection();
+    void releaseConnection(MYSQL* conn);
     
-    std::queue<struct MYSQL*> connection_pool_;
+    std::queue<MYSQL*> connection_pool_;
     std::mutex pool_mutex_;
     std::condition_variable pool_condition_;
     int pool_size_;
     
-    struct MYSQL* createConnection();
-    void closeConnection(struct MYSQL* conn);
+    MYSQL* createConnection();
+    void closeConnection(MYSQL* conn);
 };
 
 } // namespace group

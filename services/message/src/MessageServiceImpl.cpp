@@ -1,6 +1,7 @@
+// 先包含Message.h
+#include "Message.h"  // 需要chat::common::Message
+// 然后包含MessageServiceImpl.h（它已经包含了DatabaseManager.h和RedisClient.h）
 #include "MessageServiceImpl.h"
-#include "DatabaseManager.h"
-#include "RedisClient.h"
 #include "Logger.h"
 #include <random>
 #include <sstream>
@@ -33,7 +34,8 @@ std::string MessageServiceImpl::generateMessageId() {
 grpc::Status MessageServiceImpl::SendMessage(grpc::ServerContext* context,
                                              const chat::message::SendMessageRequest* request,
                                              chat::message::SendMessageResponse* response) {
-    LOG_INFO("SendMessage request from " + request->from_user());
+    LOG_INFO("SendMessage request from '" + request->from_user() + "' to '" + 
+             (request->type() == chat::message::MessageType::PRIVATE_MESSAGE ? request->to_user() : request->group_id()) + "'");
     
     // 生成消息ID
     std::string message_id = generateMessageId();

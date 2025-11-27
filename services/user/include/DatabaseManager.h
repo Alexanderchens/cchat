@@ -15,7 +15,7 @@
 typedef void MYSQL;
 #endif
 
-struct UserInfo {
+struct UserInfoData {
     std::string user_id;
     std::string username;
     bool is_online;
@@ -37,8 +37,8 @@ public:
     void close();
     
     // 用户信息相关
-    std::shared_ptr<UserInfo> getUserInfo(const std::string& username);
-    std::shared_ptr<UserInfo> getUserInfoById(const std::string& user_id);
+    std::shared_ptr<UserInfoData> getUserInfo(const std::string& username);
+    std::shared_ptr<UserInfoData> getUserInfoById(const std::string& user_id);
     bool updateUserInfo(const std::string& username, const std::map<std::string, std::string>& fields);
     bool updateUserStatus(const std::string& username, bool is_online);
     

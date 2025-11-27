@@ -10,12 +10,13 @@
 namespace chat {
 namespace group {
 
-GroupService::GroupService(int grpc_port, const std::string& db_host, int db_port,
+GroupServer::GroupServer(int grpc_port, const std::string& db_host, int db_port,
                           const std::string& db_name, const std::string& db_user,
                           const std::string& db_password, const std::string& redis_host,
                           int redis_port)
     : grpc_port_(grpc_port)
-    , running_(false) {
+    , running_(false)
+    , service_impl_(nullptr) {
     
     // 初始化数据库管理器
     db_mgr_ = std::make_unique<DatabaseManager>(db_host, db_port, db_name, db_user, db_password);
@@ -27,11 +28,11 @@ GroupService::GroupService(int grpc_port, const std::string& db_host, int db_por
     consul_client_ = std::make_unique<ConsulClient>("localhost", 8500);
 }
 
-GroupService::~GroupService() {
+GroupServer::~GroupServer() {
     stop();
 }
 
-bool GroupService::start() {
+bool GroupServer::start() {
     try {
         // 初始化数据库
         if (!db_mgr_->initialize()) {
@@ -45,14 +46,14 @@ bool GroupService::start() {
             return false;
         }
         
-        // 创建gRPC服务实现
-        GroupServiceImpl service_impl(db_mgr_.get(), redis_client_.get());
+        // 创建gRPC服务实现（作为成员变量，确保在整个服务生命周期内存活）
+        service_impl_ = std::make_unique<GroupServiceImpl>(db_mgr_.get(), redis_client_.get());
         
         // 构建gRPC服务器
         grpc::ServerBuilder builder;
         std::string server_address = "0.0.0.0:" + std::to_string(grpc_port_);
         builder.AddListeningPort(server_address, grpc::InsecureServerCredentials());
-        builder.RegisterService(&service_impl);
+        builder.RegisterService(service_impl_.get());
         
         grpc_server_ = builder.BuildAndStart();
         if (!grpc_server_) {
@@ -72,7 +73,7 @@ bool GroupService::start() {
     }
 }
 
-void GroupService::stop() {
+void GroupServer::stop() {
     if (!running_) {
         return;
     }
@@ -84,6 +85,9 @@ void GroupService::stop() {
         grpc_server_.reset();
     }
     
+    // 先关闭gRPC服务器，再销毁服务实现
+    service_impl_.reset();
+    
     if (redis_client_) {
         redis_client_->disconnect();
     }
@@ -91,7 +95,7 @@ void GroupService::stop() {
     LOG_INFO("Group Service stopped");
 }
 
-void GroupService::run() {
+void GroupServer::run() {
     LOG_INFO("Group Service is running, waiting for requests...");
     
     if (grpc_server_) {
@@ -99,9 +103,24 @@ void GroupService::run() {
     }
 }
 
-void GroupService::registerToConsul() {
-    // TODO: 实现Consul注册
-    LOG_INFO("Registering to Consul...");
+void GroupServer::registerToConsul() {
+    if (!consul_client_) {
+        LOG_WARN("ConsulClient not initialized, skipping registration");
+        return;
+    }
+    
+    std::string host = "localhost";
+    int port = grpc_port_;
+    std::string service_id = "group-service-1";
+    std::string service_name = "group-service";
+    
+    std::vector<std::string> tags = {"group", "grpc"};
+    
+    if (consul_client_->registerService(service_name, service_id, host, port, tags)) {
+        LOG_INFO("Successfully registered Group Service to Consul");
+    } else {
+        LOG_WARN("Failed to register Group Service to Consul (Consul may not be running, this is OK)");
+    }
 }
 
 } // namespace group

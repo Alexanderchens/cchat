@@ -1,4 +1,4 @@
-#include "RedisClient.h"
+#include "../include/RedisClient.h"
 #include "Logger.h"
 #include <hiredis/hiredis.h>
 #include <cstring>
@@ -88,6 +88,22 @@ bool RedisClient::exists(const std::string& key) {
     bool exists = (reply->type == REDIS_REPLY_INTEGER && reply->integer > 0);
     freeReplyObject(reply);
     return exists;
+}
+
+bool RedisClient::publish(const std::string& channel, const std::string& message) {
+    if (!context_ && !connect()) {
+        LOG_ERROR("Redis not connected, failed to publish.");
+        return false;
+    }
+    redisReply* reply = (redisReply*)redisCommand(context_, "PUBLISH %s %s", channel.c_str(), message.c_str());
+    if (reply == nullptr) {
+        LOG_ERROR("Redis PUBLISH command failed: " + std::string(context_->errstr));
+        disconnect();
+        return false;
+    }
+    bool success = (reply->type == REDIS_REPLY_INTEGER);
+    freeReplyObject(reply);
+    return success;
 }
 
 } // namespace message

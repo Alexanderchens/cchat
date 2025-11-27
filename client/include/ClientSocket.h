@@ -18,8 +18,8 @@ public:
     void disconnect();
     bool isConnected() const;
     
-    bool sendMessage(const Message& msg);
-    Message* receiveMessage();  // 阻塞接收
+    bool sendMessage(const chat::common::Message& msg);
+    chat::common::Message* receiveMessage();  // 阻塞接收
     bool hasMessage();          // 非阻塞检查
     
 private:

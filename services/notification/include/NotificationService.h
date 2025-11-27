@@ -9,12 +9,14 @@
 namespace chat {
 namespace notification {
 
-class NotificationService {
+class ConsulClient;
+
+class NotificationServer {
 public:
-    NotificationService(int grpc_port,
+    NotificationServer(int grpc_port,
                        const std::string& redis_host, int redis_port);
     
-    ~NotificationService();
+    ~NotificationServer();
     
     bool start();
     void stop();
@@ -27,6 +29,9 @@ private:
     
     std::unique_ptr<grpc::Server> server_;
     std::unique_ptr<NotificationServiceImpl> service_impl_;
+    std::unique_ptr<ConsulClient> consul_client_;
+    
+    void registerToConsul();
 };
 
 } // namespace notification

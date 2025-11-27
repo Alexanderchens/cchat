@@ -1,5 +1,6 @@
 #include "AuthServiceImpl.h"
-#include "DatabaseManager.h"
+#include "../../common/include/DatabaseManager.h"
+#include "../../common/include/RedisClient.h"
 #include "SessionManager.h"
 #include "Logger.h"
 #include <openssl/sha.h>
@@ -13,7 +14,7 @@
 namespace chat {
 namespace auth {
 
-AuthServiceImpl::AuthServiceImpl(DatabaseManager* db_mgr, SessionManager* session_mgr)
+AuthServiceImpl::AuthServiceImpl(chat::common::DatabaseManager* db_mgr, SessionManager* session_mgr)
     : db_mgr_(db_mgr)
     , session_mgr_(session_mgr) {
 }

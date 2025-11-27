@@ -1,5 +1,5 @@
 #include "ProtocolHandler.h"
-#include "../common/include/Logger.h"
+#include "Logger.h"
 #include <sstream>
 #include <random>
 #include <ctime>
@@ -7,65 +7,76 @@
 namespace chat {
 namespace client {
 
-Message ProtocolHandler::createLoginRequest(const std::string& username, const std::string& password) {
-    Message msg(chat::common::MessageType::LOGIN_REQUEST, username, "", password);
+chat::common::Message ProtocolHandler::createLoginRequest(const std::string& username, const std::string& password) {
+    chat::common::Message msg(chat::common::MessageType::LOGIN_REQUEST, username, "", password);
     return msg;
 }
 
-Message ProtocolHandler::createRegisterRequest(const std::string& username, const std::string& password) {
-    Message msg(chat::common::MessageType::REGISTER_REQUEST, username, "", password);
+chat::common::Message ProtocolHandler::createRegisterRequest(const std::string& username, const std::string& password) {
+    chat::common::Message msg(chat::common::MessageType::REGISTER_REQUEST, username, "", password);
     return msg;
 }
 
-Message ProtocolHandler::createLogoutRequest() {
-    Message msg(chat::common::MessageType::LOGOUT_REQUEST, "", "", "");
+chat::common::Message ProtocolHandler::createLogoutRequest() {
+    chat::common::Message msg(chat::common::MessageType::LOGOUT_REQUEST, "", "", "");
     return msg;
 }
 
-Message ProtocolHandler::createPrivateMessage(const std::string& to_user, const std::string& content) {
-    Message msg(chat::common::MessageType::PRIVATE_MESSAGE, "", to_user, content);
+chat::common::Message ProtocolHandler::createPrivateMessage(const std::string& to_user, const std::string& content) {
+    chat::common::Message msg(chat::common::MessageType::PRIVATE_MESSAGE, "", to_user, content);
     msg.setTimestamp(time(nullptr));
     return msg;
 }
 
-Message ProtocolHandler::createGroupMessage(const std::string& group_id, const std::string& content) {
-    Message msg(chat::common::MessageType::GROUP_MESSAGE, "", group_id, content);
+chat::common::Message ProtocolHandler::createGroupMessage(const std::string& group_id, const std::string& content) {
+    chat::common::Message msg(chat::common::MessageType::GROUP_MESSAGE, "", group_id, content);
     msg.setTimestamp(time(nullptr));
     return msg;
 }
 
-Message ProtocolHandler::createGroupCreateRequest(const std::string& group_name, const std::string& description) {
+chat::common::Message ProtocolHandler::createGroupCreateRequest(const std::string& group_name, const std::string& description) {
     std::string content = group_name + "|" + description;
-    Message msg(chat::common::MessageType::GROUP_CREATE_REQUEST, "", "", content);
+    chat::common::Message msg(chat::common::MessageType::GROUP_CREATE_REQUEST, "", "", content);
     return msg;
 }
 
-Message ProtocolHandler::createGroupJoinRequest(const std::string& group_id) {
-    Message msg(chat::common::MessageType::GROUP_JOIN_REQUEST, "", group_id, "");
+chat::common::Message ProtocolHandler::createGroupJoinRequest(const std::string& group_id) {
+    chat::common::Message msg(chat::common::MessageType::GROUP_JOIN_REQUEST, "", group_id, "");
     return msg;
 }
 
-Message ProtocolHandler::createGroupLeaveRequest(const std::string& group_id) {
-    Message msg(chat::common::MessageType::GROUP_LEAVE_REQUEST, "", group_id, "");
+chat::common::Message ProtocolHandler::createGroupLeaveRequest(const std::string& group_id) {
+    chat::common::Message msg(chat::common::MessageType::GROUP_LEAVE_REQUEST, "", group_id, "");
     return msg;
 }
 
-Message ProtocolHandler::createGroupListRequest() {
-    Message msg(chat::common::MessageType::GROUP_LIST_REQUEST, "", "", "");
+chat::common::Message ProtocolHandler::createGroupListRequest() {
+    chat::common::Message msg(chat::common::MessageType::GROUP_LIST_REQUEST, "", "", "");
     return msg;
 }
 
-Message ProtocolHandler::createUserListRequest() {
-    Message msg(chat::common::MessageType::USER_LIST_REQUEST, "", "", "");
+chat::common::Message ProtocolHandler::createUserListRequest() {
+    chat::common::Message msg(chat::common::MessageType::USER_LIST_REQUEST, "", "", "");
     return msg;
 }
 
-Message ProtocolHandler::createHeartbeat() {
-    Message msg(chat::common::MessageType::HEARTBEAT, "", "", "");
+chat::common::Message ProtocolHandler::createHistoryRequest(const std::string& target_user,
+                                                            const std::string& group_id,
+                                                            int limit,
+                                                            const std::string& group_name) {
+    // content格式: "target_user|group_id|limit|group_name"
+    std::ostringstream oss;
+    oss << target_user << "|" << group_id << "|" << limit << "|" << group_name;
+    chat::common::Message msg(chat::common::MessageType::HISTORY_REQUEST, "", "", oss.str());
     return msg;
 }
 
-bool ProtocolHandler::parseLoginResponse(const Message& msg, bool& success, std::string& token, std::string& error) {
+chat::common::Message ProtocolHandler::createHeartbeat() {
+    chat::common::Message msg(chat::common::MessageType::HEARTBEAT, "", "", "");
+    return msg;
+}
+
+bool ProtocolHandler::parseLoginResponse(const chat::common::Message& msg, bool& success, std::string& token, std::string& error) {
     if (msg.getType() != chat::common::MessageType::LOGIN_RESPONSE) {
         return false;
     }
@@ -94,7 +105,7 @@ bool ProtocolHandler::parseLoginResponse(const Message& msg, bool& success, std:
     return true;
 }
 
-bool ProtocolHandler::parseRegisterResponse(const Message& msg, bool& success, std::string& error) {
+bool ProtocolHandler::parseRegisterResponse(const chat::common::Message& msg, bool& success, std::string& error) {
     if (msg.getType() != chat::common::MessageType::REGISTER_RESPONSE) {
         return false;
     }
@@ -120,7 +131,7 @@ bool ProtocolHandler::parseRegisterResponse(const Message& msg, bool& success, s
     return true;
 }
 
-bool ProtocolHandler::parseMessageResponse(const Message& msg, std::string& from, std::string& to,
+bool ProtocolHandler::parseMessageResponse(const chat::common::Message& msg, std::string& from, std::string& to,
                                            std::string& content, int64_t& timestamp) {
     if (msg.getType() != chat::common::MessageType::PRIVATE_MESSAGE &&
         msg.getType() != chat::common::MessageType::GROUP_MESSAGE) {

@@ -1,5 +1,5 @@
 #include "ChatClient.h"
-#include "../common/include/Logger.h"
+#include "Logger.h"
 #include <iostream>
 #include <csignal>
 #include <cstdlib>

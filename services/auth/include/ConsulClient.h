@@ -34,6 +34,10 @@ public:
 private:
     std::string consul_host_;
     int consul_port_;
+    
+    std::string buildUrl(const std::string& path);
+    bool httpRequest(const std::string& method, const std::string& url, 
+                    const std::string& body, std::string& response_body);
 };
 
 } // namespace auth

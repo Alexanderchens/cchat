@@ -24,10 +24,13 @@ public:
     int getSocketFd() const { return socket_fd_; }
     std::string getClientId() const { return client_id_; }
     void setClientId(const std::string& id) { client_id_ = id; }
+    std::string getToken() const { return token_; }
+    void setToken(const std::string& token) { token_ = token; }
     
 private:
     int socket_fd_;
     std::string client_id_;
+    std::string token_;
     bool connected_;
     std::mutex send_mutex_;
     

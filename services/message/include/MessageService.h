@@ -5,6 +5,10 @@
 #include <memory>
 #include <atomic>
 
+// 注意：必须在命名空间外包含这些头文件，避免命名空间污染
+#include "DatabaseManager.h"
+#include "RedisClient.h"
+
 namespace grpc {
     class Server;
 }
@@ -12,18 +16,18 @@ namespace grpc {
 namespace chat {
 namespace message {
 
-class DatabaseManager;
-class RedisClient;
+// 前向声明
 class MessageQueueProcessor;
 class ConsulClient;
+class MessageServiceImpl;
 
-class MessageService {
+class MessageServer {
 public:
-    MessageService(int grpc_port, const std::string& db_host, int db_port,
+    MessageServer(int grpc_port, const std::string& db_host, int db_port,
                    const std::string& db_name, const std::string& db_user,
                    const std::string& db_password, const std::string& redis_host,
                    int redis_port);
-    ~MessageService();
+    ~MessageServer();
     
     bool start();
     void stop();
@@ -36,6 +40,7 @@ private:
     std::unique_ptr<RedisClient> redis_client_;
     std::unique_ptr<MessageQueueProcessor> queue_processor_;
     std::unique_ptr<ConsulClient> consul_client_;
+    std::unique_ptr<MessageServiceImpl> service_impl_;  // 保持服务实现对象存活
     
     std::atomic<bool> running_;
     

@@ -18,7 +18,7 @@ public:
     void cleanup();
     
     // 显示消息
-    void displayMessage(const Message& msg);
+    void displayMessage(const chat::common::Message& msg);
     void displaySystemMessage(const std::string& msg);
     void displayError(const std::string& error);
     void displayInfo(const std::string& info);
@@ -48,7 +48,7 @@ private:
     int max_history_lines_;
     
     void printHeader();
-    void printMessage(const Message& msg);
+    void printMessage(const chat::common::Message& msg);
     void printPrompt();
     void printStatusBar();
     std::string formatTimestamp(int64_t timestamp);

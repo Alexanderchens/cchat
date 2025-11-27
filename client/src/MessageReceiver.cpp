@@ -1,5 +1,5 @@
 #include "MessageReceiver.h"
-#include "../common/include/Logger.h"
+#include "Logger.h"
 #include <thread>
 #include <chrono>
 
@@ -54,11 +54,11 @@ bool MessageReceiver::hasMessage() {
     return !message_queue_.empty();
 }
 
-Message MessageReceiver::popMessage() {
+chat::common::Message MessageReceiver::popMessage() {
     std::unique_lock<std::mutex> lock(queue_mutex_);
     queue_condition_.wait(lock, [this] { return !message_queue_.empty(); });
     
-    Message msg = message_queue_.front();
+    chat::common::Message msg = message_queue_.front();
     message_queue_.pop();
     return msg;
 }
@@ -74,7 +74,7 @@ void MessageReceiver::receiverLoop() {
         }
         
         if (socket_->hasMessage()) {
-            Message* msg = socket_->receiveMessage();
+            chat::common::Message* msg = socket_->receiveMessage();
             if (msg) {
                 handleMessage(*msg);
                 delete msg;
@@ -91,7 +91,7 @@ void MessageReceiver::receiverLoop() {
     }
 }
 
-void MessageReceiver::handleMessage(const Message& msg) {
+void MessageReceiver::handleMessage(const chat::common::Message& msg) {
     // 添加到消息队列
     {
         std::lock_guard<std::mutex> lock(queue_mutex_);
