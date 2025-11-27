@@ -64,14 +64,21 @@ chat::common::Message MessageReceiver::popMessage() {
 }
 
 void MessageReceiver::receiverLoop() {
+    bool connection_lost_reported = false;
+    
     while (running_) {
         if (!socket_->isConnected()) {
-            if (error_callback_) {
+            // 只在第一次检测到断开时报告，避免重复打印错误
+            if (!connection_lost_reported && error_callback_) {
                 error_callback_("Connection lost");
+                connection_lost_reported = true;
             }
             std::this_thread::sleep_for(std::chrono::seconds(1));
             continue;
         }
+        
+        // 连接恢复，重置标志
+        connection_lost_reported = false;
         
         if (socket_->hasMessage()) {
             chat::common::Message* msg = socket_->receiveMessage();
@@ -80,9 +87,8 @@ void MessageReceiver::receiverLoop() {
                 delete msg;
             } else {
                 // 接收失败，可能连接断开
-                if (error_callback_) {
-                    error_callback_("Failed to receive message");
-                }
+                // 不在这里打印错误，让重连机制处理
+                connection_lost_reported = true;
             }
         } else {
             // 短暂休眠避免CPU占用过高

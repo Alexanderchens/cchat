@@ -57,8 +57,10 @@ private:
     bool executeJoinGroup(const std::vector<std::string>& args);
     bool executeLeaveGroup(const std::vector<std::string>& args);
     bool executeListGroups(const std::vector<std::string>& args);
+    bool executeGroupMembers(const std::vector<std::string>& args);
     bool executeListUsers(const std::vector<std::string>& args);
     bool executeHistory(const std::vector<std::string>& args);
+    bool executeWhoami(const std::vector<std::string>& args);
     bool executeHelp(const std::vector<std::string>& args);
     bool executeClear(const std::vector<std::string>& args);
     bool executeStatus(const std::vector<std::string>& args);

@@ -39,6 +39,10 @@ public:
     void setStatus(const std::string& status);
     void setUsername(const std::string& username);
     
+    // 倒计时显示（在同一行刷新）
+    void displayReconnectCountdown(int seconds, int max_attempts, int current_attempt);
+    void clearReconnectCountdown();
+    
 private:
     std::mutex display_mutex_;
     std::string current_prompt_;

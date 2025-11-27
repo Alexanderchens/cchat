@@ -175,6 +175,20 @@ std::string ChatUI::formatTimestamp(int64_t timestamp) {
     return oss.str();
 }
 
+void ChatUI::displayReconnectCountdown(int seconds, int max_attempts, int current_attempt) {
+    std::lock_guard<std::mutex> lock(display_mutex_);
+    // 使用 \r 回到行首，\033[K 清除到行尾
+    std::cout << "\r\033[K\033[33m[RECONNECT] Attempting to reconnect (" 
+              << current_attempt << "/" << max_attempts << ")... Retrying in " 
+              << seconds << " seconds\033[0m" << std::flush;
+}
+
+void ChatUI::clearReconnectCountdown() {
+    std::lock_guard<std::mutex> lock(display_mutex_);
+    // 清除当前行的倒计时显示
+    std::cout << "\r\033[K" << std::flush;
+}
+
 } // namespace client
 } // namespace chat
 

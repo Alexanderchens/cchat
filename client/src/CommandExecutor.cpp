@@ -87,10 +87,14 @@ bool CommandExecutor::execute(const ParsedCommand& command) {
             return executeLeaveGroup(command.args);
         case CommandType::LIST_GROUPS:
             return executeListGroups(command.args);
+        case CommandType::GROUP_MEMBERS:
+            return executeGroupMembers(command.args);
         case CommandType::LIST_USERS:
             return executeListUsers(command.args);
         case CommandType::HISTORY:
             return executeHistory(command.args);
+        case CommandType::WHOAMI:
+            return executeWhoami(command.args);
         case CommandType::HELP:
             return executeHelp(command.args);
         case CommandType::CLEAR:
@@ -326,6 +330,46 @@ bool CommandExecutor::executeStatus(const std::vector<std::string>& args) {
         ui_->displayInfo("Status function not set");
         return false;
     }
+}
+
+bool CommandExecutor::executeGroupMembers(const std::vector<std::string>& args) {
+    if (args.size() < 2) {
+        ui_->displayError("Usage: /group_members <group_id>");
+        return true;
+    }
+    
+    std::string group_id = args[1];
+    
+    // 设置from字段为当前用户名
+    std::string from_user;
+    if (get_username_func_) {
+        from_user = get_username_func_();
+    }
+    
+    chat::common::Message msg = ProtocolHandler::createGroupMembersRequest(group_id);
+    if (!from_user.empty()) {
+        msg.setFrom(from_user);
+    }
+    
+    if (send_message_func_) {
+        return send_message_func_(msg);
+    }
+    
+    return false;
+}
+
+bool CommandExecutor::executeWhoami(const std::vector<std::string>& args) {
+    if (get_username_func_) {
+        std::string username = get_username_func_();
+        if (!username.empty()) {
+            ui_->displaySystemMessage("Current user: " + username);
+        } else {
+            ui_->displaySystemMessage("Not logged in");
+        }
+    } else {
+        ui_->displaySystemMessage("Not logged in");
+    }
+    return true;
 }
 
 bool CommandExecutor::executeHistory(const std::vector<std::string>& args) {

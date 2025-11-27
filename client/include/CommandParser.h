@@ -19,8 +19,10 @@ enum class CommandType {
     JOIN_GROUP,        // /join <group_id>
     LEAVE_GROUP,       // /leave <group_id>
     LIST_GROUPS,       // /groups
+    GROUP_MEMBERS,     // /group_members <group_id>
     LIST_USERS,        // /users
     HISTORY,           // /history [user|group_id] [limit]
+    WHOAMI,            // /whoami
     QUIT,              // /quit or /exit
     HELP,              // /help
     CLEAR,             // /clear

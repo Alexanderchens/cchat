@@ -56,6 +56,16 @@ private:
     std::map<std::string, std::string> group_name_to_id_;
     std::mutex group_map_mutex_;
     
+    // 心跳包和自动重连
+    std::thread heartbeat_thread_;
+    std::atomic<bool> heartbeat_running_;
+    std::atomic<bool> reconnect_enabled_;
+    std::chrono::steady_clock::time_point last_heartbeat_time_;
+    std::mutex heartbeat_mutex_;
+    std::atomic<bool> is_reconnecting_;
+    std::atomic<int> reconnect_attempts_;
+    const int max_reconnect_attempts_ = 5;  // 最大重连次数
+    
     void setupCallbacks();
     void handleReceivedMessage(const chat::common::Message& msg);
     void handleError(const std::string& error);
@@ -63,6 +73,13 @@ private:
     bool sendMessage(const chat::common::Message& msg);
     void updateGroupMap(const std::string& group_id, const std::string& group_name);
     std::string findGroupIdByName(const std::string& group_name);
+    
+    // 心跳包和自动重连
+    void startHeartbeat();
+    void stopHeartbeat();
+    void heartbeatLoop();
+    bool reconnect();
+    void reconnectWithCountdown();
 };
 
 } // namespace client

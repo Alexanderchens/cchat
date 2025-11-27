@@ -25,8 +25,11 @@ void CommandParser::initializeCommandMap() {
     command_map_["/join"] = CommandType::JOIN_GROUP;
     command_map_["/leave"] = CommandType::LEAVE_GROUP;
     command_map_["/groups"] = CommandType::LIST_GROUPS;
+    command_map_["/group_members"] = CommandType::GROUP_MEMBERS;
+    command_map_["/members"] = CommandType::GROUP_MEMBERS;
     command_map_["/users"] = CommandType::LIST_USERS;
     command_map_["/u"] = CommandType::LIST_USERS;
+    command_map_["/whoami"] = CommandType::WHOAMI;
     command_map_["/history"] = CommandType::HISTORY;
     command_map_["/h"] = CommandType::HISTORY;
     command_map_["/quit"] = CommandType::QUIT;
@@ -103,10 +106,14 @@ std::string CommandParser::getCommandHelp(CommandType type) {
             return "/leave <group_id> - Leave a group";
         case CommandType::LIST_GROUPS:
             return "/groups - List all groups";
+        case CommandType::GROUP_MEMBERS:
+            return "/group_members <group_id> - List group members";
         case CommandType::LIST_USERS:
             return "/users - List online users";
         case CommandType::HISTORY:
             return "/history <user|group_id|#group_name> [limit] - View message history";
+        case CommandType::WHOAMI:
+            return "/whoami - Show current user information";
         case CommandType::QUIT:
             return "/quit or /exit - Exit the client";
         case CommandType::HELP:
@@ -131,8 +138,10 @@ void CommandParser::printAllHelp() {
     std::cout << getCommandHelp(CommandType::JOIN_GROUP) << std::endl;
     std::cout << getCommandHelp(CommandType::LEAVE_GROUP) << std::endl;
     std::cout << getCommandHelp(CommandType::LIST_GROUPS) << std::endl;
+    std::cout << getCommandHelp(CommandType::GROUP_MEMBERS) << std::endl;
     std::cout << getCommandHelp(CommandType::LIST_USERS) << std::endl;
     std::cout << getCommandHelp(CommandType::HISTORY) << std::endl;
+    std::cout << getCommandHelp(CommandType::WHOAMI) << std::endl;
     std::cout << getCommandHelp(CommandType::QUIT) << std::endl;
     std::cout << getCommandHelp(CommandType::HELP) << std::endl;
     std::cout << getCommandHelp(CommandType::CLEAR) << std::endl;

@@ -22,6 +22,7 @@ public:
     static chat::common::Message createGroupJoinRequest(const std::string& group_id);
     static chat::common::Message createGroupLeaveRequest(const std::string& group_id);
     static chat::common::Message createGroupListRequest();
+    static chat::common::Message createGroupMembersRequest(const std::string& group_id);
     static chat::common::Message createUserListRequest();
     static chat::common::Message createHistoryRequest(const std::string& target_user,
                                                      const std::string& group_id,

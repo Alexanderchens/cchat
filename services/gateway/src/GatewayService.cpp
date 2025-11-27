@@ -219,6 +219,10 @@ void GatewayService::handleMessage(const chat::common::Message& msg,
             handleGroupListRequest(msg, conn);
             break;
         }
+        case MessageType::GROUP_MEMBERS_REQUEST: {
+            handleGroupMembersRequest(msg, conn);
+            break;
+        }
         case MessageType::USER_LIST_REQUEST: {
             handleUserListRequest(msg, conn);
             break;
@@ -735,6 +739,58 @@ void GatewayService::handleGroupListRequest(const chat::common::Message& msg,
         reply.setContent("success|" + oss.str());
     } else {
         reply.setContent("error|" + (status.ok() ? "" : status.error_message()));
+    }
+    
+    conn->sendMessage(reply);
+}
+
+void GatewayService::handleGroupMembersRequest(const chat::common::Message& msg,
+                                               std::shared_ptr<ClientConnection> conn) {
+    // 验证用户是否已登录
+    if (conn->getToken().empty()) {
+        sendErrorResponse(conn, "Not authenticated. Please login first.");
+        return;
+    }
+    
+    auto group_client = grpc_client_mgr_->getGroupClient();
+    if (!group_client) {
+        sendErrorResponse(conn, "Group service unavailable");
+        return;
+    }
+    
+    std::string group_id = msg.getTo();
+    if (group_id.empty()) {
+        sendErrorResponse(conn, "Group ID is required");
+        return;
+    }
+    
+    chat::group::GetGroupMembersRequest request;
+    request.set_group_id(group_id);
+    
+    chat::group::GetGroupMembersResponse response;
+    grpc::ClientContext context;
+    // 设置超时时间（5秒）
+    context.set_deadline(std::chrono::system_clock::now() + std::chrono::seconds(5));
+    auto group_stub = group_client.get();
+    grpc::Status status = group_stub->GetGroupMembers(&context, request, &response);
+    
+    chat::common::Message reply;
+    reply.setType(chat::common::MessageType::GROUP_MEMBERS_RESPONSE);
+    reply.setFrom("server");
+    reply.setTo(msg.getFrom());
+    
+    if (status.ok() && response.success()) {
+        // 格式: success|username1|role1|joined_at1,username2|role2|joined_at2,...
+        std::ostringstream oss;
+        oss << "success|";
+        for (int i = 0; i < response.members_size(); ++i) {
+            if (i > 0) oss << ",";
+            const auto& member = response.members(i);
+            oss << member.username() << "|" << member.role() << "|" << member.joined_at();
+        }
+        reply.setContent(oss.str());
+    } else {
+        reply.setContent("error|" + (status.ok() ? "Failed to get group members" : status.error_message()));
     }
     
     conn->sendMessage(reply);

@@ -13,7 +13,11 @@ namespace client {
 ChatClient::ChatClient()
     : running_(false)
     , logged_in_(false)
-    , server_port_(0) {
+    , server_port_(0)
+    , heartbeat_running_(false)
+    , reconnect_enabled_(true)
+    , is_reconnecting_(false)
+    , reconnect_attempts_(0) {
 }
 
 ChatClient::~ChatClient() {
@@ -62,6 +66,11 @@ bool ChatClient::initialize(const std::string& server_ip, int port) {
     setupCallbacks();
     receiver_->start();
     
+    // 启动心跳包机制
+    heartbeat_running_ = false;
+    reconnect_enabled_ = true;
+    startHeartbeat();
+    
     // 初始化UI
     ui_->initialize();
     
@@ -72,6 +81,9 @@ bool ChatClient::initialize(const std::string& server_ip, int port) {
 
 void ChatClient::cleanup() {
     stop();
+    
+    // 停止心跳包
+    stopHeartbeat();
     
     if (receiver_) {
         receiver_->stop();
@@ -220,6 +232,16 @@ void ChatClient::handleReceivedMessage(const chat::common::Message& msg) {
             break;
         }
         
+        case chat::common::MessageType::HEARTBEAT: {
+            // 心跳包响应，更新最后心跳时间
+            {
+                std::lock_guard<std::mutex> lock(heartbeat_mutex_);
+                last_heartbeat_time_ = std::chrono::steady_clock::now();
+            }
+            LOG_DEBUG("Heartbeat response received");
+            break;
+        }
+        
         case chat::common::MessageType::SYSTEM_NOTIFICATION: {
             ui_->displaySystemMessage(msg.getContent());
             // 检查是否是强制登出通知
@@ -364,6 +386,58 @@ void ChatClient::handleReceivedMessage(const chat::common::Message& msg) {
             break;
         }
         
+        case chat::common::MessageType::GROUP_MEMBERS_RESPONSE: {
+            // 群组成员响应 - 解析格式: success|username1|role1|joined_at1,username2|role2|joined_at2,...
+            std::string content = msg.getContent();
+            size_t pos = content.find('|');
+            if (pos != std::string::npos) {
+                std::string status = content.substr(0, pos);
+                std::string data = content.substr(pos + 1);
+                if (status == "success") {
+                    if (data.empty()) {
+                        ui_->displaySystemMessage("No members in this group.");
+                    } else {
+                        ui_->displaySystemMessage("Group members:");
+                        std::istringstream iss(data);
+                        std::string member;
+                        int count = 0;
+                        while (std::getline(iss, member, ',')) {
+                            std::vector<std::string> parts;
+                            std::istringstream member_iss(member);
+                            std::string part;
+                            while (std::getline(member_iss, part, '|')) {
+                                parts.push_back(part);
+                            }
+                            
+                            if (parts.size() >= 3) {
+                                std::string username = parts[0];
+                                std::string role = parts[1];
+                                int64_t joined_at = std::stoll(parts[2]);
+                                
+                                // 格式化时间戳
+                                time_t ts = joined_at;
+                                struct tm* timeinfo = localtime(&ts);
+                                char time_str[64];
+                                strftime(time_str, sizeof(time_str), "%Y-%m-%d %H:%M:%S", timeinfo);
+                                
+                                ui_->displaySystemMessage("  - " + username + " (" + role + ") - Joined: " + std::string(time_str));
+                                count++;
+                            } else {
+                                ui_->displaySystemMessage("  - " + member);
+                                count++;
+                            }
+                        }
+                        ui_->displaySystemMessage("Total: " + std::to_string(count) + " member(s)");
+                    }
+                } else {
+                    ui_->displayError("Failed to get group members: " + data);
+                }
+            } else {
+                ui_->displaySystemMessage("Group members: " + content);
+            }
+            break;
+        }
+        
         case chat::common::MessageType::HISTORY_RESPONSE: {
             // 历史消息响应 - 解析格式: success|message1|||message2|||...
             // 每个消息格式: "from|to|group_id|content|timestamp|type"
@@ -464,10 +538,27 @@ void ChatClient::handleReceivedMessage(const chat::common::Message& msg) {
 }
 
 void ChatClient::handleError(const std::string& error) {
-    ui_->displayError(error);
-    if (!socket_->isConnected()) {
-        ui_->displayError("Connection lost. Please reconnect or use /quit to exit.");
-        // TODO: 实现重连逻辑
+    // 如果正在重连，不显示错误（重连机制会处理）
+    if (is_reconnecting_) {
+        return;
+    }
+    
+    // 处理错误，例如连接断开
+    if (error.find("Connection lost") != std::string::npos || 
+        error.find("Failed to receive") != std::string::npos) {
+        // 只在第一次检测到断开时显示，之后由重连机制处理
+        if (!is_reconnecting_) {
+            ui_->displaySystemMessage("Connection lost. Attempting to reconnect...");
+            // 触发重连（如果尚未开始）
+            if (reconnect_enabled_ && !is_reconnecting_) {
+                // 在后台线程中启动重连，避免阻塞
+                std::thread([this]() {
+                    reconnectWithCountdown();
+                }).detach();
+            }
+        }
+    } else {
+        ui_->displayError(error);
     }
 }
 
@@ -502,6 +593,176 @@ bool ChatClient::sendMessage(const chat::common::Message& msg) {
     }
     
     return socket_->sendMessage(msg);
+}
+
+void ChatClient::startHeartbeat() {
+    if (heartbeat_running_) {
+        return;
+    }
+    
+    heartbeat_running_ = true;
+    last_heartbeat_time_ = std::chrono::steady_clock::now();
+    heartbeat_thread_ = std::thread(&ChatClient::heartbeatLoop, this);
+}
+
+void ChatClient::stopHeartbeat() {
+    if (!heartbeat_running_) {
+        return;
+    }
+    
+    heartbeat_running_ = false;
+    if (heartbeat_thread_.joinable()) {
+        heartbeat_thread_.join();
+    }
+}
+
+void ChatClient::heartbeatLoop() {
+    const int heartbeat_interval_seconds = 30;  // 每30秒发送一次心跳
+    const int reconnect_timeout_seconds = 60;  // 60秒无响应则尝试重连
+    
+    while (heartbeat_running_ && running_) {
+        std::this_thread::sleep_for(std::chrono::seconds(heartbeat_interval_seconds));
+        
+        if (!running_) {
+            break;
+        }
+        
+        // 检查连接状态
+        if (!socket_->isConnected()) {
+            if (reconnect_enabled_ && !is_reconnecting_) {
+                reconnectWithCountdown();
+            }
+            continue;
+        }
+        
+        // 连接恢复，重置重连计数
+        if (is_reconnecting_) {
+            is_reconnecting_ = false;
+            reconnect_attempts_ = 0;
+            ui_->clearReconnectCountdown();
+            ui_->displaySystemMessage("Connection restored successfully!");
+            // 如果已登录，提示用户检查登录状态
+            if (logged_in_ && !username_.empty() && !token_.empty()) {
+                ui_->displaySystemMessage("Please check your login status.");
+            }
+        }
+        
+        // 检查上次心跳时间
+        auto now = std::chrono::steady_clock::now();
+        auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(now - last_heartbeat_time_).count();
+        
+        if (elapsed >= reconnect_timeout_seconds) {
+            LOG_WARN("No response for " + std::to_string(elapsed) + " seconds, connection may be dead");
+            // 标记连接为断开，触发重连
+            socket_->disconnect();
+            continue;
+        }
+        
+        // 发送心跳包
+        if (socket_->isConnected()) {
+            chat::common::Message heartbeat = ProtocolHandler::createHeartbeat();
+            if (sendMessage(heartbeat)) {
+                {
+                    std::lock_guard<std::mutex> lock(heartbeat_mutex_);
+                    last_heartbeat_time_ = now;
+                }
+                LOG_DEBUG("Heartbeat sent");
+            } else {
+                LOG_WARN("Failed to send heartbeat");
+            }
+        }
+    }
+}
+
+void ChatClient::reconnectWithCountdown() {
+    if (is_reconnecting_) {
+        return;  // 已经在重连中
+    }
+    
+    is_reconnecting_ = true;
+    reconnect_attempts_ = 0;
+    
+    // 断开旧连接
+    if (socket_->isConnected()) {
+        socket_->disconnect();
+    }
+    
+    const int retry_interval_seconds = 3;  // 每次重试间隔3秒
+    
+    while (is_reconnecting_ && reconnect_attempts_ < max_reconnect_attempts_ && running_) {
+        reconnect_attempts_++;
+        
+        // 显示倒计时
+        for (int countdown = retry_interval_seconds; countdown > 0 && running_; --countdown) {
+            ui_->displayReconnectCountdown(countdown, max_reconnect_attempts_, reconnect_attempts_);
+            std::this_thread::sleep_for(std::chrono::seconds(1));
+        }
+        
+        if (!running_) {
+            break;
+        }
+        
+        // 清除倒计时显示
+        ui_->clearReconnectCountdown();
+        
+        // 尝试重连
+        if (socket_->connect(server_ip_, server_port_)) {
+            // 重新启动消息接收器
+            if (receiver_) {
+                receiver_->stop();
+                receiver_ = std::make_unique<MessageReceiver>(socket_.get());
+                setupCallbacks();
+                receiver_->start();
+            }
+            
+            // 重置心跳时间
+            {
+                std::lock_guard<std::mutex> lock(heartbeat_mutex_);
+                last_heartbeat_time_ = std::chrono::steady_clock::now();
+            }
+            
+            is_reconnecting_ = false;
+            reconnect_attempts_ = 0;
+            return;  // 重连成功
+        }
+    }
+    
+    // 重连失败，超过最大次数
+    if (reconnect_attempts_ >= max_reconnect_attempts_) {
+        ui_->clearReconnectCountdown();
+        ui_->displayError("Failed to reconnect after " + std::to_string(max_reconnect_attempts_) + " attempts. Exiting...");
+        std::this_thread::sleep_for(std::chrono::seconds(2));
+        stop();  // 停止客户端
+        running_ = false;  // 退出主循环
+    }
+    
+    is_reconnecting_ = false;
+}
+
+bool ChatClient::reconnect() {
+    // 这个函数保留用于简单重连，但主要使用 reconnectWithCountdown
+    if (!reconnect_enabled_ || is_reconnecting_) {
+        return false;
+    }
+    
+    // 断开旧连接
+    if (socket_->isConnected()) {
+        socket_->disconnect();
+    }
+    
+    // 尝试重连
+    if (socket_->connect(server_ip_, server_port_)) {
+        // 重新启动消息接收器
+        if (receiver_) {
+            receiver_->stop();
+            receiver_ = std::make_unique<MessageReceiver>(socket_.get());
+            setupCallbacks();
+            receiver_->start();
+        }
+        return true;
+    }
+    
+    return false;
 }
 
 } // namespace client

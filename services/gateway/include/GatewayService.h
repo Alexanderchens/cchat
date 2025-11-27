@@ -52,6 +52,7 @@ private:
     void handleGroupJoinRequest(const chat::common::Message& msg, std::shared_ptr<class ClientConnection> conn);
     void handleGroupLeaveRequest(const chat::common::Message& msg, std::shared_ptr<class ClientConnection> conn);
     void handleGroupListRequest(const chat::common::Message& msg, std::shared_ptr<class ClientConnection> conn);
+    void handleGroupMembersRequest(const chat::common::Message& msg, std::shared_ptr<class ClientConnection> conn);
     void handleUserListRequest(const chat::common::Message& msg, std::shared_ptr<class ClientConnection> conn);
     void handleHistoryRequest(const chat::common::Message& msg, std::shared_ptr<class ClientConnection> conn);
     void sendErrorResponse(std::shared_ptr<class ClientConnection> conn, const std::string& error_msg);

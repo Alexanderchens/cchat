@@ -55,6 +55,11 @@ chat::common::Message ProtocolHandler::createGroupListRequest() {
     return msg;
 }
 
+chat::common::Message ProtocolHandler::createGroupMembersRequest(const std::string& group_id) {
+    chat::common::Message msg(chat::common::MessageType::GROUP_MEMBERS_REQUEST, "", group_id, "");
+    return msg;
+}
+
 chat::common::Message ProtocolHandler::createUserListRequest() {
     chat::common::Message msg(chat::common::MessageType::USER_LIST_REQUEST, "", "", "");
     return msg;
